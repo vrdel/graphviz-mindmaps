@@ -1,6 +1,7 @@
 import re
+from html import escape
 
-from graphviz_mindmaps.constants import CALLOUT_COLORS
+from graphviz_mindmaps.constants import CALLOUT_COLORS, font
 from graphviz_mindmaps.parser.emoticons import ReplaceEmoticons
 
 from graphviz_mindmaps.render.image_transform import IMAGE_TRANSFORM_KEY_PATTERN
@@ -175,6 +176,18 @@ def BuildNodeLabelHtml(label, vrbt, draw, html_larrow1, html_rarrow1, html_larro
     # Block bodies are converted before escaping, where rawmarkers/draw can
     # preserve literal text. Here convert only their heading, or a normal label.
     heading, boundary, body = label.partition("__GVMM_BODY_BOUNDARY__")
+    inline_code = {}
+    if not vrbt and not draw:
+        def protect_code(match):
+            value = match.group(2).replace('\n', ' ')
+            if value.startswith(' ') and value.endswith(' ') and value.strip(' '):
+                value = value[1:-1]
+            value = escape(value, quote=True).replace(' ', '&#160;').replace('\t', '&#160;' * 4)
+            key = '__GVMM_INLINE_CODE_%d__' % len(inline_code)
+            inline_code[key] = '<FONT FACE="%s">%s</FONT>' % (font['mono'], value)
+            return key
+
+        heading = re.sub(r'(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)', protect_code, heading)
     parts = re.split(r'(<\/?(?:B|I|U|FONT|BR|TAB|WHITESP)\b[^>]*>)', heading)
     heading = ''.join(part if index % 2 else ReplaceEmoticons(part)
                       for index, part in enumerate(parts))
@@ -254,6 +267,11 @@ def BuildNodeLabelHtml(label, vrbt, draw, html_larrow1, html_rarrow1, html_larro
     labelhtml.insert(len(labelhtml), "</TD></TR></TABLE>")
     if vrbt or draw:
         ApplyVerbatimCalloutRows(labelhtml)
+    if inline_code:
+        pattern = '|'.join(map(re.escape, inline_code))
+        labelhtml = [re.sub(pattern, lambda match: inline_code[match.group(0)], token)
+                     for token in labelhtml]
+        label = re.sub(pattern, lambda match: inline_code[match.group(0)], label)
     return labelhtml, ntype, label
 
 

@@ -88,6 +88,11 @@ Line and word numbers start at 1. Word font selectors accept `fm` (monospace),
 `fa` (sans serif), `fe` (serif), and `fd` (default comic font), combined with
 size and emphasis such as `l1w2fmf20ld`. Use tabs for `.otl` indentation.
 
+In regular node titles, backticks render inline code in the same monospace font
+as Markdown nodes: `` # Read `example.json` ``. Code spans preserve literal
+arrows, asterisks, and HTML characters. Use `*text*` for bold text. This also
+works in root titles; `fontmono` sets the font for an entire regular node.
+
 Create template projects:
 
 ```bash

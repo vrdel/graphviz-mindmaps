@@ -1351,5 +1351,40 @@ class RenderDotNodeAttributeTests(unittest.TestCase):
         self.assertNotIn("__GVMM_HR__", rendered)
 
 
+class InlineCodeTests(unittest.TestCase):
+    def test_regular_and_root_titles_use_monospace_and_keep_code_literal(self):
+        title = 'Read `example.json` and *bold*; `a -> b < c & *literal* :)`'
+        blocks = ExtractMindmapBlocks([
+            '# ' + title, '\t: fname=out.jpg', '\t# ' + title, '\t\t: node',
+        ], ApplyInlineBacktickBold)
+        from graphviz_mindmaps.cli import build_runtime
+        from graphviz_mindmaps.model.document import RenderSession
+        from graphviz_mindmaps.render.dot import GenDot
+        session = RenderSession()
+        with patch('graphviz_mindmaps.render.dot.WriteDot'):
+            GenDot(blocks[0], SimpleNamespace(dotname='out.dot', jpgname=None), session, build_runtime('default'))
+        for node in ('node1[', 'node101['):
+            row = next(line for line in session.dotbuf.splitlines() if node in line)
+            self.assertIn('<FONT FACE="%s">example.json</FONT>' % font['mono'], row)
+            self.assertNotIn('<B>example.json</B>', row)
+            self.assertIn('<B>bold</B>', row)
+            self.assertIn('a&#160;-&gt;&#160;b&#160;&lt;&#160;c&#160;&amp;&#160;*literal*&#160;:)', row)
+            self.assertNotIn('__GVMM_INLINE_CODE_', row)
+        if shutil.which('dot'):
+            rendered = subprocess.run(['dot', '-Tsvg'], input=session.dotbuf, text=True,
+                                      capture_output=True, timeout=30)
+            self.assertEqual(0, rendered.returncode, rendered.stderr)
+            self.assertNotIn('Warning:', rendered.stderr)
+
+    def test_code_delimiters_spaces_and_unmatched_backticks(self):
+        label, _, _ = BuildNodeLabelHtml(
+            '``a`b`` ` spaced text ` `all;one` unmatched`', False, False,
+            html_larrow1, html_rarrow1, html_larrow2, html_rarrow2, lambda image: image)
+        rendered = ''.join(label)
+        for value in ('a`b', 'spaced&#160;text', 'all;one'):
+            self.assertIn('<FONT FACE="%s">%s</FONT>' % (font['mono'], value), rendered)
+        self.assertIn('unmatched`', rendered)
+
+
 if __name__ == "__main__":
     unittest.main()
