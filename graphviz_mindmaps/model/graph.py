@@ -732,7 +732,7 @@ class Tree:
         sgattr = ""
         enable_subgraphs = self._subgraphs_enabled_for_tabs(tabs, p)
         sgmargin = sgmargin if sgmargin is not None else self.default_sgmargin
-        margin_attr = tabs + "\t" + "margin = \"%s\";\n" % sgmargin if sgmargin else ""
+        margin_attr = 'margin = "%s";\n%s\t' % (sgmargin, tabs) if sgmargin else ""
         if enable_subgraphs and sgcolor and sgcolor[0].startswith("s"):
             self._addchild_rev("", ["}"], tabs, "sgwrap", p)
         if enable_subgraphs:
