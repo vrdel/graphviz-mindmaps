@@ -70,12 +70,6 @@ def FinalizeEdges(edge, arrlines, arrend, subgraph_depth=None):
     for arrline in arrlines:
         arrline[1].append(arrend[arrline[0]])
         attrs = arrline[2]
-        if subgraph_depth is None:
-            attrs = attrs.replace(
-                "[",
-                "[ltail=\"%s\" lhead=\"%s\" "
-                % (arrline[1][0].replace("node", "cluster"), arrline[1][1].replace("node", "cluster")),
-            )
         finalized.append(
             "%s -> %s %s;\n"
             % (

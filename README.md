@@ -338,6 +338,11 @@ line thickness. A weight setting preserves the edge's existing color, style,
 and arrow settings and applies only to that node's incoming edge, not its
 children's edges. See [Graphviz's weight documentation](https://graphviz.org/docs/attrs/weight/).
 
+Connect nodes with matching cross-arrow markers such as `arr1start'Example'`
+and `arr1end` (use different numbers for independent arrows). Cross-arrows
+connect the nodes directly, without cluster endpoints or explicit length
+attributes. Their captions use DOT `xlabel` rather than `label`.
+
 Horizontal rules created by `---` have 4 points of extra space above and below
 by default. Set `hr_spacing` on a root attribute line to change this for all nodes:
 
