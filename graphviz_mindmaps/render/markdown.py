@@ -483,15 +483,17 @@ def RenderMarkdown(body, tmpdirs, width=420, face=None, foreground=None, size=18
                 rows.append(textrow(list_table))
             elif kind == 'table':
                 matrix = [row for section in block.children for row in section.children]
-                columns = max((len(row.children) for row in matrix), default=1)
+                columns = max((sum(cell.colspan for cell in row.children) for row in matrix), default=1)
                 column_width = max(1, (available - 12 * columns) / columns)
                 tablerows = []
                 for row in matrix:
                     cells = []
                     for cell in row.children:
                         alignment = cell.align.upper() if cell.align in {'left', 'right', 'center'} else 'LEFT'
-                        content = wrapped(cell.runs, column_width, size, cell.kind == 'th', alignment)
+                        cell_width = column_width * cell.colspan + 12 * (cell.colspan - 1)
+                        content = wrapped(cell.runs, cell_width, size, cell.kind == 'th', alignment)
                         span = f' ROWSPAN="{cell.rowspan}"' if cell.rowspan > 1 else ''
+                        span += f' COLSPAN="{cell.colspan}"' if cell.colspan > 1 else ''
                         cells.append(f'<TD ALIGN="{alignment}"{span}>{content}</TD>')
                     tablerows.append('<TR>' + ''.join(cells) + '</TR>')
                 border = escape(foreground, quote=True)

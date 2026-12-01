@@ -157,6 +157,7 @@ class Block:
     bullet_marker: str = ''
     fence_options: str = ''
     rowspan: int = 1
+    colspan: int = 1
 
 
 CONTAINER_COLORS = {

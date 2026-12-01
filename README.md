@@ -765,8 +765,8 @@ end-relative selectors (`El1`), and color suffixes (`l5r`, `l2g`, `El1b`)
 follow the regular code-node rules above, including last-selector precedence.
 Line numbers start at the first nonblank code line; internal blank lines count.
 
-In ordinary pipe tables, put `\/` alone in a cell to merge it with the cell
-above it in the same column:
+In ordinary pipe tables, put `>` alone in a cell to merge it with the cell to
+its left, or `\/` alone to merge it with the cell directly above:
 
 ```markdown
 | Marker        | Purpose                             |
@@ -777,12 +777,26 @@ above it in the same column:
 ```
 
 Here `initialized` spans two rows, while the purpose column keeps two separate
-cells. Repeat markers to extend a span further. Merges work in headers and
-body rows and retain the original cell's formatting and alignment. A marker
-without a cell above reports a source error. Write `` `\/` `` or escape the
-backslash as `\\/` to display the marker literally. No extra plugin or fence
-is needed. Rows containing only continuation markers collapse because they
-contain no new content.
+cells. Repeat markers to extend a span further, and combine them to form a
+rectangle:
+
+```markdown
+| a  | b  | c | d |
+|----|----|---|---|
+| \/ | e  | > | f |
+| \/ | \/ | > | g |
+| h  | >  | > | > |
+```
+
+`a` spans three rows, `e` spans two rows and two columns, and `h` spans four
+columns. Keep the usual Markdown header separator. Merges work in headers and
+body rows, retaining the original cell's formatting and alignment. Every
+merged area must be rectangular; continue all its covered columns on each
+row. A marker without a neighbor above/to the left reports a source error.
+
+Write `` `\/` `` / `` `>` `` or escape them as `\\/` / `\>` to display markers
+literally. No extra plugin or fence is needed. Rows containing only continuation
+markers collapse because they contain no new content.
 
 Markdown prose converts `->`, `<-`, `=>`, and `<=` to →, ←, ⇒, and ⇐,
 including headings, lists, tables, emphasis, and callout titles. Inline code,

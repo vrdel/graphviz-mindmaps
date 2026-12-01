@@ -118,10 +118,39 @@ class MarkdownTableTests(unittest.TestCase):
             with self.subTest(source=source):
                 self.assertEqual(2, self.render(source).count('ROWSPAN="2"'))
 
+    def test_combined_left_and_up_continuations(self):
+        source = r'''| a | b | c | d |
+|---|---|---|---|
+| \/ | e | > | f |
+| \/ | \/ | > | g |
+| h | > | > | > |
+'''
+        table, = self.parse(source)
+        header = table.children[0].children[0].children
+        rows = table.children[1].children
+        self.assertEqual(3, header[0].rowspan)
+        self.assertEqual((2, 2), (rows[0].children[0].rowspan, rows[0].children[0].colspan))
+        self.assertEqual(4, rows[-1].children[0].colspan)
+        self.assertEqual([2, 1, 1], [len(row.children) for row in rows])
+        for root in (False, True):
+            for wrap in ('on', 'off'):
+                with self.subTest(root=root, wrap=wrap):
+                    dot = self.render(source, root, wrap)
+                    self.assertIn('ROWSPAN="3"', dot)
+                    self.assertIn('ROWSPAN="2" COLSPAN="2"', dot)
+                    self.assertIn('COLSPAN="4"', dot)
 
+    def test_horizontal_chains_in_headers_and_independent_tables(self):
+        source = '| A | > | B |\n|---|---|---|\n| One | > | Two |'
+        table, = self.parse(source)
+        self.assertEqual(2, table.children[0].children[0].children[0].colspan)
+        self.assertEqual(2, table.children[1].children[0].children[0].colspan)
+        self.assertEqual(4, self.render(source + '\n\n' + source).count('COLSPAN="2"'))
 
-
-    def test_upward_marker_without_a_neighbor_reports_source_error(self):
-        source = r"| \/ | B |" + "\n|---|---|\n| A | Normal |"
-        with self.assertRaisesRegex(ValueError, r'example.otl:10: Markdown node.*cell above'):
-            self.parse(source)
+    def test_invalid_merge_shapes_and_missing_neighbors_report_source_errors(self):
+        for source in ('| \\/ | B |\n|---|---|\n| A | Normal |',
+                       '| > | B |\n|---|---|\n| A | Normal |',
+                       '| A | B |\n|---|---|\n| > | Invalid |',
+                       '| A | B |\n|---|---|\n| First | > |\n| \\/ | Invalid |'):
+            with self.subTest(source=source), self.assertRaisesRegex(ValueError, r'example.otl:\d+: Markdown node.*(needs a cell|rectangle)'):
+                self.parse(source)
