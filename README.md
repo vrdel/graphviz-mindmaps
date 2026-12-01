@@ -258,6 +258,26 @@ shade offsets are applied exactly as on regular nodes. The canvas background
 is controlled separately by `bg` or `bgcolor`; omitted root colors retain their
 theme defaults.
 
+Graphviz named colors also support RGB shade offsets placed **before** the
+name, keeping numbered color names unambiguous. `10indianred1` adds 10 to each
+RGB channel; `20-gold1` subtracts 20, and `50-gold2` subtracts 50. Channels are
+clamped to 0–255; these are channel offsets, not percentages. For example:
+
+```text
+# Notes
+    : fname=mindmap.jpg root_bg=10indianred1 root_bc=50-gold2
+    # Markdown example
+        : md noheader bg=20-gold1 bc=50-gold2 md_wrap=off
+        : Example text.
+```
+
+Use these prefixes with `bg` / `bgcolor`, `fg` / `fgcolor`, `bc`, `root_bg`,
+`root_fg`, `root_bc`, `sgtitle`, `global_bc`, and `global_edge_color` / `global_ec`.
+On the root, `bg` / `bgcolor` controls the canvas. Plain named colors and hex
+values keep their existing behavior. Base RGB values come from the installed
+Graphviz renderer and are cached within the process. Theme tokens keep their
+existing suffix syntax, such as `cgreen10` and `cyello-20`.
+
 Use `root_bw` for the root border width, `root_bs` for its style (such as
 `solid`, `dashed`, or `dotted`), and `root_bc` for its color:
 

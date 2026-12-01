@@ -49,6 +49,7 @@ from graphviz_mindmaps.parser.attributes import (
     ResolveVerbatimFillColorToken,
 )
 from graphviz_mindmaps.render.image_transform import IsImageTransformKey
+from graphviz_mindmaps.render.colors import ResolveGraphvizColorShade
 from graphviz_mindmaps.parser.outline import (
     GenImgPath,
     ParseFnameLine,
@@ -122,10 +123,10 @@ def ResolveRootBgcolor(lines, default_bgcolor):
             break
         bgcolor = ParseInlineAttrLine("bgcolor", line)
         if bgcolor:
-            return bgcolor
+            return ResolveGraphvizColorShade(bgcolor)
         bg = ParseInlineAttrLine("bg", line)
         if bg:
-            return bg
+            return ResolveGraphvizColorShade(bg)
     return default_bgcolor
 
 
@@ -235,7 +236,7 @@ def ResolveRootNodeDefaults(lines):
         for key, dotkey in keymap.items():
             value = ParseInlineAttrLine(key, line)
             if value:
-                defaults[dotkey] = value
+                defaults[dotkey] = ResolveGraphvizColorShade(value) if dotkey == 'color' else value
     return defaults
 
 
@@ -254,7 +255,11 @@ def ResolveRootEdgeDefaults(lines):
         for key, dotkey in keymap.items():
             value = ParseInlineAttrLine(key, line)
             if value or (dotkey == 'weight' and value is not None):
-                defaults[dotkey] = ParseEdgeWeight(value, key) if dotkey == 'weight' else value
+                if dotkey == 'weight':
+                    value = ParseEdgeWeight(value, key)
+                elif dotkey == 'color':
+                    value = ResolveGraphvizColorShade(value)
+                defaults[dotkey] = value
     return defaults
 
 
@@ -281,7 +286,7 @@ def BuildRootLabel(lines, title, symbol_map, tree):
             symbols = ResolveSymbolNames(value, symbol_map)
         root_fg = ParseInlineAttrLine("root_fg", line)
         if root_fg:
-            symbol_color = root_fg
+            symbol_color = ResolveGraphvizColorShade(root_fg)
         text_tokens.extend(
             token for token in TokenizeNodeAttributeLine(line)
             if re.match(r"^(?:E?[lhw])(?:[0-9]|\[|l[0-9]|l\[)", token)
@@ -344,6 +349,8 @@ def ResolveRootNodeAttributes(lines, attrs):
             if value:
                 if key in {'root_bg', 'root_bc'}:
                     value = ResolveNodeColorValue(value, nodetype)
+                elif key == 'root_fg':
+                    value = ResolveGraphvizColorShade(value)
                 pattern = r'\b%s=(?:"([^"]*)"|([^\s]+))' % attribute
                 existing = re.search(pattern, attrs)
                 if attribute == "style" and existing:
@@ -492,7 +499,7 @@ def GenDot(lines, argholder, session: RenderSession, runtime: RenderRuntime):
             root_attrs = re.sub(r'fillcolor="[^"]*"', f'fillcolor="{fill}"', root_attrs)
         root_label = AppendMarkdownLabel(root_label, RenderMarkdown(
             root_markdown, tmpdir, ResolveMarkdownOption('md_width', root_options) or 420,
-            foreground=ParseInlineAttrLine('root_fg', root_options),
+            foreground=ResolveGraphvizColorShade(ParseInlineAttrLine('root_fg', root_options)),
             code_theme=root_code_theme,
             list_spacing=ResolveMarkdownOption('md_list_spacing', root_options),
             list_indent=ResolveMarkdownOption('md_list_indent', root_options),

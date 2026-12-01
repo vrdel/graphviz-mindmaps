@@ -22,6 +22,7 @@ from graphviz_mindmaps.render.image_transform import (
     ParseImageTransformSpec,
     TransformImage,
 )
+from graphviz_mindmaps.render.colors import ResolveGraphvizColorShade
 
 fontface = {
     "fd": font["comic"],
@@ -104,7 +105,7 @@ def ResolveNodeColorValue(value, node_types):
             fill = re.search(r'fillcolor="([^"]+)"', node_types[color_type])
             if fill:
                 return fill.group(1)
-    return value
+    return ResolveGraphvizColorShade(value)
 
 
 def ResolveVerbatimFillColorToken(token, vrbtcolors):
@@ -143,7 +144,7 @@ def ParseEdgeWeight(value, name='edge_weight'):
 def ResolveSubgraphTitleColor(value):
     # Share the palette and shade rules used by diagram colors, including aliases.
     from graphviz_mindmaps.render.diagram_colors import DiagramColorTokens, ResolveDiagramColor
-    color = ResolveDiagramColor(value, DiagramColorTokens())
+    color = ResolveGraphvizColorShade(ResolveDiagramColor(value, DiagramColorTokens()))
     if not re.fullmatch(r'#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|[a-zA-Z][a-zA-Z0-9_]*', color):
         raise ValueError('sgtitle must be a color token, color name, or #RRGGBB[AA]')
     return color
@@ -555,9 +556,9 @@ def ApplyNodeAttributeTokens(
             key = keyval_match.group(1)
             value = keyval_match.group(2).strip().strip("\"'")
             if key in {"bg", "bgcolor"}:
-                state.bgcolor = value
+                state.bgcolor = ResolveGraphvizColorShade(value)
             elif key in {"fg", "fgcolor"}:
-                state.fgcolor = value
+                state.fgcolor = ResolveGraphvizColorShade(value)
             elif key == "sgtitle":
                 state.sgtitlebg = ResolveSubgraphTitleColor(value)
             elif key in {"edge_weight", "edgw"}:
@@ -644,9 +645,9 @@ def ApplyNodeAttributeTokens(
         match = re.match(r"([\W\w]*)(?:=)(.*)", token)
         tokval = [match.group(1), match.group(2)]
         if tokval[0] in {"bg", "bgcolor"}:
-            state.bgcolor = tokval[1].strip().strip("\"'")
+            state.bgcolor = ResolveGraphvizColorShade(tokval[1].strip().strip("\"'"))
         elif tokval[0] in {"fg", "fgcolor"}:
-            state.fgcolor = tokval[1].strip().strip("\"'")
+            state.fgcolor = ResolveGraphvizColorShade(tokval[1].strip().strip("\"'"))
         elif tokval[0] == "sgtitle":
             state.sgtitlebg = ResolveSubgraphTitleColor(tokval[1].strip().strip("\"'"))
         elif tokval[0] in {"edge_weight", "edgw"}:
