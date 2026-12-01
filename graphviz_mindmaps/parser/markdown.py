@@ -158,6 +158,7 @@ class Block:
     fence_options: str = ''
     rowspan: int = 1
     colspan: int = 1
+    continuation_up: bool = False
 
 
 CONTAINER_COLORS = {
@@ -449,6 +450,12 @@ def ParseMarkdown(body, preserve_newlines=False):
             if node.type in {'th', 'td'}:
                 result.align = node.attrs.get('style', 'text-align:left').split(':')[-1]
                 result.source = ''.join(child.content for child in node.children)
+                from graphviz_mindmaps.parser.markdown_tables import PipeTableUpContent
+                content = PipeTableUpContent(result.source)
+                if content is not None:
+                    result.continuation_up = True
+                    content_tree = SyntaxTreeNode(parser.parseInline(content))
+                    result.runs = inline(content_tree.children[0].children, source_line=line)
         elif node.type == 'image_attachment':
             result.source = node.content
             result.language = node.info
@@ -469,7 +476,8 @@ def ParseMarkdown(body, preserve_newlines=False):
             result.children = [convert(child) for child in node.children]
             if node.type == 'table':
                 from graphviz_mindmaps.parser.markdown_tables import MergePipeTableRows
-                MergePipeTableRows(result, body)
+                separator = Run('' if preserve_newlines else ' ', hardbreak=preserve_newlines)
+                MergePipeTableRows(result, body, separator)
             if node.type == 'ordered_list':
                 result.start = int(node.attrs.get('start', 1))
             if node.type == 'bullet_list':

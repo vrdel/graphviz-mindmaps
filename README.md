@@ -798,6 +798,24 @@ Write `` `\/` `` / `` `>` `` or escape them as `\\/` / `\>` to display markers
 literally. No extra plugin or fence is needed. Rows containing only continuation
 markers collapse because they contain no new content.
 
+To append text while merging upward, end the continuation cell with a
+whitespace-separated `\/`:
+
+```markdown
+| Marker        | Purpose                                     |
+|---------------|---------------------------------------------|
+| `initialized` | Initialization completed;                   |
+| \/            | skip `worker init` on later starts. \/       |
+| `ready`       | Startup completed.                          |
+```
+
+Both columns now merge vertically. The purpose cell retains both source
+fragments, including their Markdown formatting. With `md_wrap=off`, each
+fragment starts on a new line; with wrapping on, they join with a space.
+Repeated continuation rows append in source order. The suffix must be outside
+inline code and separated from the text by whitespace; an escaped `\\/`
+remains literal.
+
 Markdown prose converts `->`, `<-`, `=>`, and `<=` to →, ←, ⇒, and ⇐,
 including headings, lists, tables, emphasis, and callout titles. Inline code,
 code/diagram fences, and Markdown links keep their literal syntax. Use

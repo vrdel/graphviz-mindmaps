@@ -1,7 +1,15 @@
 """Merge explicit left/up continuation cells in Markdown pipe tables."""
+from dataclasses import replace
+import re
 
 
-def MergePipeTableRows(table, body):
+def PipeTableUpContent(source):
+    """Return content before an unescaped, whitespace-separated trailing \\/."""
+    marker = re.search(r'(?:^|[ \t]+)\\/[ \t]*$', source)
+    return source[:marker.start()].rstrip() if marker else None
+
+
+def MergePipeTableRows(table, body, separator):
     rows = [row for section in table.children for row in section.children]
     regions = {}
     previous = []
@@ -10,11 +18,16 @@ def MergePipeTableRows(table, body):
         cells = []
         for column, cell in enumerate(row.children):
             marker = cell.source.strip()
-            if marker == r'\/':
+            if cell.continuation_up:
                 if column >= len(previous):
                     raise body.error('table continuation \\/ needs a cell above it in the same column',
                                      cell.source_line)
                 origin = previous[column]
+                if cell.runs:
+                    target = regions[origin][0]
+                    if target.runs:
+                        target.runs.append(replace(separator))
+                    target.runs.extend(cell.runs)
             elif marker == '>':
                 if not current:
                     raise body.error('table continuation > needs a cell to its left', cell.source_line)

@@ -92,6 +92,8 @@ class MarkdownTableTests(unittest.TestCase):
 | `>` | Code |
 | \> | Escaped |
 | &gt; | Entity |
+| end `\/` | Code suffix |
+| end \\/ | Escaped suffix |
 '''
         table, = self.parse(source)
         rows = table.children[-1].children
@@ -149,8 +151,52 @@ class MarkdownTableTests(unittest.TestCase):
 
     def test_invalid_merge_shapes_and_missing_neighbors_report_source_errors(self):
         for source in ('| \\/ | B |\n|---|---|\n| A | Normal |',
+                       '| Missing \\/ | B |\n|---|---|\n| A | Normal |',
                        '| > | B |\n|---|---|\n| A | Normal |',
                        '| A | B |\n|---|---|\n| > | Invalid |',
                        '| A | B |\n|---|---|\n| First | > |\n| \\/ | Invalid |'):
             with self.subTest(source=source), self.assertRaisesRegex(ValueError, r'example.otl:\d+: Markdown node.*(needs a cell|rectangle)'):
                 self.parse(source)
+
+    def test_trailing_markers_append_formatted_content_to_the_cell_above(self):
+        source = r'''| Marker | Purpose |
+|---|---|
+| `initialized` | Initialization completed; |
+| \/ | skip `worker init` on later starts. \/ |
+| `demo-loaded` | Demo synchronization **succeeded**; |
+| \/ | consult the [guide](https://example.org) on later starts. \/ |
+| `ready` | Startup completed. |
+'''
+        for preserve in (False, True):
+            table, = self.parse(source, preserve_newlines=preserve)
+            rows = table.children[-1].children
+            self.assertEqual(3, len(rows))
+            first = rows[0].children[1].runs
+            second = rows[1].children[1].runs
+            self.assertTrue(any(run.code and run.text == 'worker init' for run in first))
+            self.assertTrue(any(run.link == 'https://example.org' for run in second))
+            self.assertTrue(any(run.bold and run.text == 'succeeded' for run in second))
+            self.assertEqual(int(preserve), sum(run.hardbreak for run in first))
+            self.assertNotIn('\\/', ''.join(run.text for run in first + second))
+        for root in (False, True):
+            for wrap in ('on', 'off'):
+                with self.subTest(root=root, wrap=wrap):
+                    dot = self.render(source, root, wrap)
+                    self.assertIn('worker&#160;init', dot)
+                    self.assertIn('consult', dot)
+                    self.assertIn('<B>succeeded</B>', dot)
+
+    def test_repeated_text_continuations_append_in_source_order(self):
+        source = r'''| Group | Details | Count |
+|---|---|---|
+| One | First | 1 |
+| \/ | Second \/ | 2 |
+| \/ | Third \/ | 3 |
+'''
+        table, = self.parse(source, preserve_newlines=True)
+        rows = table.children[-1].children
+        self.assertEqual([3, 1, 1], [len(row.children) for row in rows])
+        details = rows[0].children[1]
+        self.assertEqual(3, details.rowspan)
+        self.assertEqual(['First', '', 'Second', '', 'Third'], [run.text for run in details.runs])
+        self.render(source)
