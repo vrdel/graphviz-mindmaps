@@ -156,6 +156,7 @@ class Block:
     callout: str = ''
     bullet_marker: str = ''
     fence_options: str = ''
+    rowspan: int = 1
 
 
 CONTAINER_COLORS = {
@@ -437,6 +438,8 @@ def ParseMarkdown(body, preserve_newlines=False):
 
     def convert(node):
         line = node.map[0] if node.map else 0
+        if node.type in {'th', 'td'} and not node.map and node.parent.map:
+            line = node.parent.map[0]
         result = Block(node.type, source_line=line)
         if node.type in {'paragraph', 'heading', 'th', 'td'}:
             result.runs = inline([child for item in node.children for child in item.children], source_line=line)
@@ -444,6 +447,7 @@ def ParseMarkdown(body, preserve_newlines=False):
                 result.level = int(node.tag[1:])
             if node.type in {'th', 'td'}:
                 result.align = node.attrs.get('style', 'text-align:left').split(':')[-1]
+                result.source = ''.join(child.content for child in node.children)
         elif node.type == 'image_attachment':
             result.source = node.content
             result.language = node.info
@@ -462,6 +466,9 @@ def ParseMarkdown(body, preserve_newlines=False):
         elif node.type in {'bullet_list', 'ordered_list', 'list_item', 'blockquote',
                            'table', 'thead', 'tbody', 'tr'}:
             result.children = [convert(child) for child in node.children]
+            if node.type == 'table':
+                from graphviz_mindmaps.parser.markdown_tables import MergePipeTableRows
+                MergePipeTableRows(result, body)
             if node.type == 'ordered_list':
                 result.start = int(node.attrs.get('start', 1))
             if node.type == 'bullet_list':

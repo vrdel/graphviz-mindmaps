@@ -491,7 +491,8 @@ def RenderMarkdown(body, tmpdirs, width=420, face=None, foreground=None, size=18
                     for cell in row.children:
                         alignment = cell.align.upper() if cell.align in {'left', 'right', 'center'} else 'LEFT'
                         content = wrapped(cell.runs, column_width, size, cell.kind == 'th', alignment)
-                        cells.append(f'<TD ALIGN="{alignment}">{content}</TD>')
+                        span = f' ROWSPAN="{cell.rowspan}"' if cell.rowspan > 1 else ''
+                        cells.append(f'<TD ALIGN="{alignment}"{span}>{content}</TD>')
                     tablerows.append('<TR>' + ''.join(cells) + '</TR>')
                 border = escape(foreground, quote=True)
                 rows.append(textrow(f'<TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="{border}">' + ''.join(tablerows) + '</TABLE>'))
