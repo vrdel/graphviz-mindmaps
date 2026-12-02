@@ -16,7 +16,7 @@ build target:
     vim -c ':Vimwiki2HTML' -c ':wq' '{{wiki}}' > /dev/null
 
 buildpreview target: (build target)
-    galacomm.py -r my_whiteboard > /dev/null || galaview.sh {{output}} &
+    galacomm.py -r my_whiteboard > /dev/null || gigaview.sh {{output}} &
 
 mindmap: (build mm)
 # mindmap2: (build mm2)

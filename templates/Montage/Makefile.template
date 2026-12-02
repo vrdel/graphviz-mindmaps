@@ -22,6 +22,6 @@ preview-$(mm1): $(mm1)
 preview-$(mm2): $(mm2)
 
 preview-$(mm1) preview-$(mm2):
-	galacomm.py -r my_whiteboard > /dev/null || galaview.sh "`basename \"${PWD}\"`_`basename \"$(montage1)\" .gmm`".* &
+	galacomm.py -r my_whiteboard > /dev/null || gigaview.sh "`basename \"${PWD}\"`_`basename \"$(montage1)\" .gmm`".* &
 
 .PHONY: $(mm1) $(mm2) preview-$(mm1) preview-$(mm2)

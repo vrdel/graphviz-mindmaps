@@ -41,7 +41,7 @@ Required:
 Used in some workflows:
 
 - `just`
-- `galaview.sh`
+- `gigaview.sh`
 - `inkscape`, used as a fallback when Graphviz's cairo bitmap renderer cannot render very large graphs directly
 - Node.js 20+, the `pele` npm package, and `rsvg-convert` (Debian/Ubuntu:
   `librsvg2-bin`) for Mermaid diagrams inside Markdown nodes. Run `npm ci`

@@ -192,6 +192,6 @@ def WriteImg(dotbuf, argholder, gvroot, title, notitle, tmpdir,
         tmpdir = CleanupTmpdir(tmpdir)
 
     if argholder.preview:
-        subprocess.Popen(['galaview.sh', output])
+        subprocess.Popen(['gigaview.sh', output])
     argholder.jpgname = None
     return {'gvroot': gvroot, 'dotbuf': '', 'tmpdir': tmpdir, 'notitle': False}
