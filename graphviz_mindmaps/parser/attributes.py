@@ -556,7 +556,7 @@ def ApplyNodeAttributeTokens(
             key = keyval_match.group(1)
             value = keyval_match.group(2).strip().strip("\"'")
             if key in {"bg", "bgcolor"}:
-                state.bgcolor = ResolveGraphvizColorShade(value)
+                state.bgcolor = ResolveNodeColorValue(value, nodetype)
             elif key in {"fg", "fgcolor"}:
                 state.fgcolor = ResolveGraphvizColorShade(value)
             elif key == "sgtitle":
@@ -645,7 +645,7 @@ def ApplyNodeAttributeTokens(
         match = re.match(r"([\W\w]*)(?:=)(.*)", token)
         tokval = [match.group(1), match.group(2)]
         if tokval[0] in {"bg", "bgcolor"}:
-            state.bgcolor = ResolveGraphvizColorShade(tokval[1].strip().strip("\"'"))
+            state.bgcolor = ResolveNodeColorValue(tokval[1].strip().strip("\"'"), nodetype)
         elif tokval[0] in {"fg", "fgcolor"}:
             state.fgcolor = ResolveGraphvizColorShade(tokval[1].strip().strip("\"'"))
         elif tokval[0] == "sgtitle":

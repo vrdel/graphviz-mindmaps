@@ -278,6 +278,13 @@ values keep their existing behavior. Base RGB values come from the installed
 Graphviz renderer and are cached within the process. Theme tokens keep their
 existing suffix syntax, such as `cgreen10` and `cyello-20`.
 
+On block and Markdown nodes, `bg=` (alias `bgcolor=`) also accepts theme color
+tokens such as `bg=cgreen10`, `bg=cmint10`, and `bg=cyello-20`. These use the
+active theme's **regular node** fill palette, including aliases and `ctrans`,
+and override any bare fill token on the same node. For example,
+`: md cwhite bg=cgreen10` uses the regular `cgreen` fill with a +10 RGB offset.
+A bare token such as `: md cgreen10` continues to use the block/Markdown palette.
+
 Use `root_bw` for the root border width, `root_bs` for its style (such as
 `solid`, `dashed`, or `dotted`), and `root_bc` for its color:
 

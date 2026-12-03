@@ -329,6 +329,29 @@ class RootThemeTests(unittest.TestCase):
         self.assertEqual(re.search(r'fillcolor="([^"]+)"', root).group(1),
                          re.search(r'fillcolor="([^"]+)"', child).group(1))
 
+    def test_block_and_markdown_bg_tokens_use_regular_node_fills(self):
+        for theme in ('default', 'nord', 'github-light', 'gruvbox'):
+            runtime = build_runtime(theme)
+            plain = self.render(runtime)
+            for token in ('cgreen10', 'cmint10', 'cyellow-20', 'ctrans'):
+                regular = self.render(runtime, child_attrs=token)
+                regular_node = next(line for line in regular.dotbuf.splitlines() if 'node101[' in line)
+                fill = re.search(r'fillcolor="([^"]+)"', regular_node).group(1)
+                for mode in ('block', 'md'):
+                    for key in ('bg', 'bgcolor'):
+                        with self.subTest(theme=theme, token=token, mode=mode, key=key):
+                            changed = self.render(runtime, child_attrs=
+                                                  mode + ' ccoral ' + key + '=' + token + '\n\t\t: Sample text')
+                            child = next(line for line in changed.dotbuf.splitlines() if 'node101[' in line)
+                            self.assertIn('fillcolor="' + fill + '"', child)
+                            self.assertEqual(plain.bgcolor, changed.bgcolor)
+                            self.assertEqual(plain.dotbuf, self.render(runtime).dotbuf)
+                            if shutil.which('dot'):
+                                result = subprocess.run(['dot', '-Tsvg'], input=changed.dotbuf,
+                                                        text=True, capture_output=True, timeout=30)
+                                self.assertEqual(0, result.returncode, result.stderr)
+                                self.assertNotIn('not a known color', result.stderr)
+
     def test_border_color_tokens_match_regular_fills_without_changing_backgrounds(self):
         self.addCleanup(ApplyTheme, 'default')
         for theme in ('default', 'nord', 'github-light', 'gruvbox'):
