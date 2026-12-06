@@ -585,7 +585,7 @@ def GenDot(lines, argholder, session: RenderSession, runtime: RenderRuntime):
 
             ntype = ""
             vrbt, draw, textleft = ResolveNodeRenderFlags(nextline)
-            noheader = (vrbt or markdown_body is not None) and bool(
+            noheader = (vrbt or markdown_body is not None or code_source is not None) and bool(
                 re.search(r"(?<!\S)noheader(?!\S)", nextline)
             )
             if markdown_body is not None and markdown_body.diagram:

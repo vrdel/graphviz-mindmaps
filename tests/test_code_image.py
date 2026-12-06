@@ -1,4 +1,6 @@
 import colorsys
+import shutil
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -17,6 +19,40 @@ from graphviz_mindmaps.render.label_html import ApplyInlineBacktickBold
 
 
 class CodeHighlightTests(unittest.TestCase):
+    def test_code_noheader_hides_multiline_titles_and_preserves_images_and_icons(self):
+        from graphviz_mindmaps.cli import build_runtime
+        for source in ('value = 1', ''):
+            for icon in ('', ' symb=star'):
+                for hidden in (False, True):
+                    with self.subTest(source=source, icon=icon, hidden=hidden), tempfile.TemporaryDirectory() as tmpdir:
+                        attrs = 'code python style=monokai l1' + icon + (' noheader' if hidden else '')
+                        block, = ExtractMindmapBlocks([
+                            '# Root', '\t: fname=out.jpg',
+                            '\t# CodeTitle', '\t# ExtraTitle', '\t\t: ' + attrs,
+                            '\t\t: ' + source, '\t# Sibling', '\t\t: node',
+                        ], ApplyInlineBacktickBold)
+                        session = RenderSession(tmpdir=[tmpdir])
+                        with patch('graphviz_mindmaps.render.dot.RenderCodeImage', wraps=RenderCodeImage) as render, patch(
+                            'graphviz_mindmaps.render.dot.WriteDot',
+                        ):
+                            GenDot(block, SimpleNamespace(dotname='out.dot', jpgname=None),
+                                   session, build_runtime('default'))
+                        render.assert_called_once()
+                        self.assertEqual(' ' + source if source else '', render.call_args.args[0])
+                        self.assertEqual('monokai', render.call_args.args[3])
+                        self.assertEqual([(1, '')], render.call_args.args[4])
+                        child = next(line for line in session.dotbuf.splitlines() if 'node101[' in line)
+                        self.assertEqual(not hidden, 'CodeTitle' in child)
+                        self.assertEqual(not hidden, 'ExtraTitle' in child)
+                        self.assertEqual(bool(icon), 'FACE="FontAwesome"' in child)
+                        self.assertIn('<IMG SRC=', child)
+                        self.assertIn('Sibling', session.dotbuf)
+                        if shutil.which('dot'):
+                            result = subprocess.run(['dot', '-Tsvg'], input=session.dotbuf, text=True,
+                                                    capture_output=True, timeout=30)
+                            self.assertEqual(0, result.returncode, result.stderr)
+                            self.assertNotIn('Warning:', result.stderr)
+
     def test_code_comments_preserve_source_and_following_nodes(self):
         body = ['', '# Module comment', 'def sample(value):',
                 '    # Indented comment', '    text = "# literal"',

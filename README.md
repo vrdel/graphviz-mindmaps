@@ -486,6 +486,15 @@ Code blocks can be highlighted and rendered as image-backed Graphviz nodes:
 Code images have transparent backgrounds so the node background shows through.
 Syntax colors and highlighted lines retain their selected code style.
 
+Add `noheader` to a code directive to hide the node title while retaining the
+code image and any explicit icons:
+
+```text
+# Python snippet
+    : code python noheader l1
+    : print("hello")
+```
+
 Code body lines can contain `# ` comments, including indented and inline comments.
 Keep the body prefix, for example `:     # Comment`, so the line stays inside
 the code node.
