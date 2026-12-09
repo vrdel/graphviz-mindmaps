@@ -15,6 +15,34 @@ from graphviz_mindmaps.theme import ApplyTheme, THEME_PALETTES
 
 
 class RootThemeTests(unittest.TestCase):
+    def test_output_order_defaults_to_nodesfirst_with_local_root_overrides(self):
+        from xml.etree import ElementTree as ET
+        runtime = build_runtime('default')
+        for requested, expected in (('', 'nodesfirst'), ('outputorder=edgesfirst', 'edgesfirst'),
+                                     ('outputorder=breadthfirst', 'breadthfirst'),
+                                     ('outputorder="NODESFIRST"', 'nodesfirst')):
+            with self.subTest(requested=requested):
+                dot = self.render(runtime, root_attrs=requested).dotbuf
+                self.assertIn('outputorder="' + expected + '"', dot)
+                if shutil.which('dot'):
+                    result = subprocess.run(['dot', '-Tsvg'], input=dot, text=True,
+                                            capture_output=True, timeout=30)
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    kinds = [element.get('class') for element in ET.fromstring(result.stdout).iter()
+                             if element.get('class') in {'node', 'edge'}]
+                    if expected == 'nodesfirst':
+                        self.assertLess(max(i for i, kind in enumerate(kinds) if kind == 'node'),
+                                        min(i for i, kind in enumerate(kinds) if kind == 'edge'))
+                    elif expected == 'edgesfirst':
+                        self.assertLess(max(i for i, kind in enumerate(kinds) if kind == 'edge'),
+                                        min(i for i, kind in enumerate(kinds) if kind == 'node'))
+        self.assertIn('outputorder="nodesfirst"', self.render(runtime).dotbuf)
+        self.assertIn('outputorder="nodesfirst"',
+                      self.render(runtime, child_attrs='node outputorder=edgesfirst').dotbuf)
+        for value in ('invalid', '""'):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'outputorder'):
+                self.render(runtime, root_attrs='outputorder=' + value)
+
     def test_root_png_compression_is_validated_and_passed_without_leaking(self):
         def render(root_attrs='', child_attrs='node'):
             blocks = ExtractMindmapBlocks([

@@ -151,6 +151,19 @@ def ResolveRootSubgraphs(lines):
     return None
 
 
+def ResolveRootOutputOrder(lines):
+    for line in lines[1:]:
+        if re.search(r"(\t#) (.*)", line):
+            break
+        value = ParseInlineAttrLine('outputorder', line)
+        if value is not None:
+            value = value.lower()
+            if value not in {'nodesfirst', 'edgesfirst', 'breadthfirst'}:
+                raise ValueError('outputorder must be nodesfirst, edgesfirst, or breadthfirst')
+            return value
+    return 'nodesfirst'
+
+
 def ResolveRootOrientation(lines):
     orientations = {
         "lr": "LR",
@@ -459,6 +472,7 @@ def GenDot(lines, argholder, session: RenderSession, runtime: RenderRuntime):
     bgcolor = ResolveRootBgcolor(lines, default_bgcolor)
     penwidth = ResolveRootPenwidth(lines)
     rankdir = ResolveRootOrientation(lines)
+    outputorder = ResolveRootOutputOrder(lines)
     tree.subgraph_depth = ResolveRootSubgraphs(lines)
     tree.default_sgmargin = ResolveRootSgmargin(lines)
     tree.hr_spacing = ResolveRootHrSpacing(lines)
@@ -533,7 +547,7 @@ def GenDot(lines, argholder, session: RenderSession, runtime: RenderRuntime):
             svgbob_roughness=ParseInlineAttrLine('svgbob_roughness', root_options),
         ))
 
-    dotbuf += "digraph G {\n\n\tnodesep=\"0.1\";\n\tnewrank=\"true\";\n\tcompound=\"false\";\n\tsplines=\"true\";\n\tordering=out;\n\trankdir=%s;\n\tranksep=0.1;\n\tfontpath=\"%s\";\n\tbgcolor=\"%s\";\n\n\tnode[%s];\n" % (rankdir, FONT_DIR, bgcolor, node_default_attr)
+    dotbuf += "digraph G {\n\n\tnodesep=\"0.1\";\n\tnewrank=\"true\";\n\tcompound=\"false\";\n\tsplines=\"true\";\n\toutputorder=\"%s\";\n\tordering=out;\n\trankdir=%s;\n\tranksep=0.1;\n\tfontpath=\"%s\";\n\tbgcolor=\"%s\";\n\n\tnode[%s];\n" % (outputorder, rankdir, FONT_DIR, bgcolor, node_default_attr)
     dotbuf += "\tedge[%s];\n\n" % edge_default_attr
     dotbuf += "// %s\n" % (match.group(2))
     dotbuf += "\tsubgraph cluster000 {\n\n"

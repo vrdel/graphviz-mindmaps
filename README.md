@@ -371,6 +371,11 @@ and `arr1end` (use different numbers for independent arrows). Cross-arrows
 connect the nodes directly, without cluster endpoints or explicit length
 attributes. Their captions use DOT `xlabel` rather than `label`.
 
+The default `outputorder=nodesfirst` draws all nodes before edges, so arrows
+remain visible above node backgrounds and text. This affects all edges.
+Override it on the root with `outputorder=edgesfirst` to put edges underneath
+nodes, or `outputorder=breadthfirst` for Graphviz's mixed drawing order.
+
 Control cross-arrow routing with `arr_route=routed|direct|auto`. On the root,
 it sets the map-wide default; on a node, it affects arrows starting there.
 Use `arr1_route=direct` for an individual arrow (replace `1` with its number).
