@@ -50,6 +50,7 @@ from graphviz_mindmaps.parser.attributes import (
 )
 from graphviz_mindmaps.render.image_transform import IsImageTransformKey
 from graphviz_mindmaps.render.colors import ResolveGraphvizColorShade
+from graphviz_mindmaps.render.arrow_routing import ParseArrowRoute, PrepareArrowRoutes
 from graphviz_mindmaps.parser.outline import (
     GenImgPath,
     ParseFnameLine,
@@ -240,6 +241,16 @@ def ResolveRootNodeDefaults(lines):
     return defaults
 
 
+def ResolveRootArrowRoute(lines):
+    for line in lines[1:]:
+        if re.search(r"(\t#) (.*)", line):
+            break
+        value = ParseInlineAttrLine('arr_route', line)
+        if value is not None:
+            return ParseArrowRoute(value)
+    return 'routed'
+
+
 def ResolveRootEdgeDefaults(lines):
     defaults = {}
     keymap = {
@@ -399,6 +410,7 @@ def GenDot(lines, argholder, session: RenderSession, runtime: RenderRuntime):
     root_theme = ResolveRootTheme(lines)
     root_code_theme = ResolveRootCodeTheme(lines)
     png_compression = ResolveRootPngCompression(lines)
+    arrow_route = ResolveRootArrowRoute(lines)
     theme_bgcolor = ApplyTheme(root_theme or runtime.theme_name)
     diagram_colors = PeleThemeColors(root_theme or runtime.theme_name)
     default_bgcolor = theme_bgcolor if root_theme else runtime.default_bgcolor
@@ -638,6 +650,7 @@ def GenDot(lines, argholder, session: RenderSession, runtime: RenderRuntime):
                     if verbatim_fill_token:
                         attrline = re.sub(r"(?<!\S)%s(?!\S)" % re.escape(verbatim_fill_token), "", attrline, count=1)
                 nextline = TokenizeNodeAttributeLine(attrline)
+                first_arrow = len(arrlines)
                 ApplyNodeAttributeTokens(
                     nextline,
                     tonode,
@@ -654,6 +667,11 @@ def GenDot(lines, argholder, session: RenderSession, runtime: RenderRuntime):
                     subprocess,
                     bgcolor,
                 )
+                for arrow in arrlines[first_arrow:]:
+                    route = state_obj.arr_routes.get(arrow[0], state_obj.arr_route or arrow_route)
+                    if route != 'routed':
+                        arrow[2] = (arrow[2][:-1] + ' gvmm_arr_route="%s" gvmm_arr_key="%s_%s"]' %
+                                    (route, tonode, arrow[0]))
                 if verbatim_fill_token and markdown_body is None and state_obj.ntype in {"", "def"}:
                     state_obj.ntype = NormalizeColorToken(verbatim_fill_token)
 
@@ -803,6 +821,7 @@ def GenDot(lines, argholder, session: RenderSession, runtime: RenderRuntime):
     dotbuf += "\n\n"
     dotbuf += "".join(FinalizeEdges(edge, arrlines, arrend, tree.subgraph_depth))
     dotbuf += "\t}\n}"
+    dotbuf = PrepareArrowRoutes(dotbuf)
 
     if argholder.dotname and argholder.dotname == "specified":
         argholder.dotname = dotname

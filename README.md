@@ -42,6 +42,7 @@ Used in some workflows:
 
 - `just`
 - `gigaview.sh`
+- `gvpr` from Graphviz for `arr_route=direct` / `arr_route=auto`
 - `inkscape`, used as a fallback when Graphviz's cairo bitmap renderer cannot render very large graphs directly
 - Node.js 20+, the `pele` npm package, and `rsvg-convert` (Debian/Ubuntu:
   `librsvg2-bin`) for Mermaid diagrams inside Markdown nodes. Run `npm ci`
@@ -369,6 +370,34 @@ Connect nodes with matching cross-arrow markers such as `arr1start'Example'`
 and `arr1end` (use different numbers for independent arrows). Cross-arrows
 connect the nodes directly, without cluster endpoints or explicit length
 attributes. Their captions use DOT `xlabel` rather than `label`.
+
+Control cross-arrow routing with `arr_route=routed|direct|auto`. On the root,
+it sets the map-wide default; on a node, it affects arrows starting there.
+Use `arr1_route=direct` for an individual arrow (replace `1` with its number).
+The numbered setting wins over the node setting, which wins over the root.
+The default is `routed`, preserving the existing Graphviz behavior.
+
+```text
+# Notes
+    : fname=mindmap.jpg arr_route=auto
+    # Source
+        : node arr1start'Connection' arr1_route=direct
+    # Destination
+        : node arr1end
+```
+
+`direct` draws a straight line between node boundaries, even across intervening
+nodes. `auto` uses straight lines when other visible nodes' bounding boxes
+(with a 2-point clearance) do not obstruct the connection; otherwise it retains
+the routed path. Cluster boundaries and other edges are not obstacles in this
+check. Self-arrows retain their loop geometry. Captions are repositioned beside
+straightened arrows.
+
+Direct/auto routing runs after the DOT layout: node positions, cluster bounds,
+and normal tree-edge paths are preserved. It requires Graphviz's `gvpr` tool
+and `nop2` layout engine. `-d` exports positioned DOT using `layout=nop2`, so
+rendering that file with `dot` also preserves the selected paths. Normal routed
+maps retain the existing rendering path without additional Graphviz passes.
 
 Horizontal rules created by `---` have 4 points of extra space above and below
 by default. Set `hr_spacing` on a root attribute line to change this for all nodes:

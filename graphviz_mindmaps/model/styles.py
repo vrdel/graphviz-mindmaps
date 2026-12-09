@@ -36,6 +36,8 @@ class NodePrepState:
     hr_style: str | None = None
     child_subgraphs: bool | None = None
     embedded_image_count: int = 0
+    arr_route: str | None = None
+    arr_routes: dict = field(default_factory=dict)
 
     def edgeattrs(self):
         edgeattrs = ""
