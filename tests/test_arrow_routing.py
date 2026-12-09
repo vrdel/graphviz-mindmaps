@@ -16,7 +16,7 @@ from graphviz_mindmaps.model.document import RenderSession
 from graphviz_mindmaps.parser.outline import ExtractMindmapBlocks
 from graphviz_mindmaps.render.arrow_routing import (
     ParseArrowRoute, PrepareArrowRoutes, _direct_edges, _label_box, _node_geometry,
-    _segment_hits_box,
+    _parse_layout_json, _segment_hits_box,
 )
 from graphviz_mindmaps.render.dot import GenDot
 from graphviz_mindmaps.render.label_html import ApplyInlineBacktickBold
@@ -80,6 +80,21 @@ class ArrowRouteAttributeTests(unittest.TestCase):
 
 
 class ArrowRouteGeometryTests(unittest.TestCase):
+    def test_corrupt_graphviz_style_metadata_does_not_change_labels_or_attributes(self):
+        label = 'Example → č'
+        source = {'objects': [{'label': label, 'style': 'dashed',
+                               '_draw_': [{'op': 'S', 'style': '__BROKEN_STYLE__'},
+                                          {'op': 'F', 'size': 16},
+                                          {'op': 'T', 'text': label, 'width': 80}]}]}
+        raw = json.dumps(source, ensure_ascii=False).encode().replace(
+            b'__BROKEN_STYLE__', b'dashed(\x89PNG\\r\\n\x1a\\n)')
+        with self.assertRaises((UnicodeDecodeError, json.JSONDecodeError)):
+            json.loads(raw)
+        repaired = _parse_layout_json(raw)['objects'][0]
+        self.assertEqual(label, repaired['label'])
+        self.assertEqual('dashed', repaired['style'])
+        self.assertEqual('', repaired['_draw_'][0]['style'])
+        self.assertEqual(source['objects'][0]['_draw_'][1:], repaired['_draw_'][1:])
 
     def test_auto_uses_node_bounds_and_ignores_clusters_and_endpoints(self):
         def node(number, x, y, **attrs):
@@ -112,6 +127,20 @@ class ArrowRouteGeometryTests(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which('dot') and shutil.which('gvpr'), 'Graphviz dot/gvpr are required')
 class NativeArrowRoutingTests(unittest.TestCase):
+    def test_dashed_and_dotted_html_rules_survive_native_routing(self):
+        for style in ('dashed', 'dotted'):
+            with self.subTest(style=style):
+                source = self.source().replace('label="Source"',
+                    'label=<<TABLE BORDER="0"><TR><TD>First</TD></TR>'
+                    '<TR><TD BORDER="1" SIDES="B" STYLE="%s"> </TD></TR>'
+                    '<TR><TD>Second</TD></TR></TABLE>>' % style)
+                prepared = PrepareArrowRoutes(source)
+                self.assertIn('STYLE="%s"' % style, prepared)
+                result = subprocess.run(['dot', '-Tsvg'], input=prepared, text=True,
+                                        capture_output=True, timeout=30)
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertNotIn('Warning:', result.stderr)
+                self.assertIn('stroke-dasharray=', result.stdout)
 
     def source(self, mode='direct', parallel=False):
         second = ('node101 -> node103[id="second",constraint=false,gvmm_arr_route="direct",'

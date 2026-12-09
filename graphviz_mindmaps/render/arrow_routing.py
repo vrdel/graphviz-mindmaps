@@ -26,6 +26,16 @@ def _run(command, source):
     return result.stdout
 
 
+def _parse_layout_json(raw):
+    # Graphviz 2.43 can emit binary garbage/control bytes in S drawing
+    # operations for dashed/dotted HTML table rules. Routing only needs
+    # geometry and F/T text metrics. Drop the unused style payloads before
+    # decoding; the original DOT (and its actual styles/labels) stays intact.
+    raw = re.sub(rb'("op"\s*:\s*"S"\s*,\s*"style"\s*:\s*")(?:[^"\\]|\\.)*(")',
+                 rb'\1\2', raw, flags=re.DOTALL)
+    return json.loads(raw.decode('utf-8'))
+
+
 def _segment_hits_box(start, end, bounds):
     lower, upper = 0.0, 1.0
     for axis in (0, 1):
@@ -175,7 +185,7 @@ def PrepareArrowRoutes(source):
         def layout(text):
             # Graphviz writes both formats from the same layout pass.
             _run(['dot', '-Tdot', '-o', str(dot_path), '-Tjson', '-o', str(json_path)], text)
-            return dot_path.read_text(), json.loads(json_path.read_text())
+            return dot_path.read_text(), _parse_layout_json(json_path.read_bytes())
 
         positioned, data = layout(source)
         selected = _direct_edges(data)
