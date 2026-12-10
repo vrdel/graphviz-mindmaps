@@ -382,6 +382,20 @@ Use `arr1_route=direct` for an individual arrow (replace `1` with its number).
 The numbered setting wins over the node setting, which wins over the root.
 The default is `routed`, preserving the existing Graphviz behavior.
 
+Set line style separately with `arr_style=solid|dashed|dotted`. On the root,
+it sets the map-wide default; on a node, it affects arrows starting there.
+Numbered attributes such as `arr1_style=dotted` override both. The default is
+`dashed`. Styles combine with routing, colors, thickness, and captions:
+
+```text
+# Notes
+    : fname=mindmap.jpg arr_style=solid
+    # Source
+        : node arr1gt4start'Connection' arr1_style=dotted arr1_route=direct
+    # Destination
+        : node arr1end
+```
+
 ```text
 # Notes
     : fname=mindmap.jpg arr_route=auto

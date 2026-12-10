@@ -15,6 +15,13 @@ def ParseArrowRoute(value):
     return value
 
 
+def ParseArrowStyle(value):
+    value = str(value).strip().lower()
+    if value not in {'solid', 'dashed', 'dotted'}:
+        raise ValueError('arrow style must be solid, dashed, or dotted')
+    return value
+
+
 def _run(command, source):
     try:
         result = subprocess.run(command, input=source, text=True, capture_output=True)

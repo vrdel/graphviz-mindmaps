@@ -50,7 +50,7 @@ from graphviz_mindmaps.parser.attributes import (
 )
 from graphviz_mindmaps.render.image_transform import IsImageTransformKey
 from graphviz_mindmaps.render.colors import ResolveGraphvizColorShade
-from graphviz_mindmaps.render.arrow_routing import ParseArrowRoute, PrepareArrowRoutes
+from graphviz_mindmaps.render.arrow_routing import ParseArrowRoute, ParseArrowStyle, PrepareArrowRoutes
 from graphviz_mindmaps.parser.outline import (
     GenImgPath,
     ParseFnameLine,
@@ -254,14 +254,22 @@ def ResolveRootNodeDefaults(lines):
     return defaults
 
 
-def ResolveRootArrowRoute(lines):
+def ResolveRootArrowOption(lines, key, parse, default):
     for line in lines[1:]:
         if re.search(r"(\t#) (.*)", line):
             break
-        value = ParseInlineAttrLine('arr_route', line)
+        value = ParseInlineAttrLine(key, line)
         if value is not None:
-            return ParseArrowRoute(value)
-    return 'routed'
+            return parse(value)
+    return default
+
+
+def ResolveRootArrowRoute(lines):
+    return ResolveRootArrowOption(lines, 'arr_route', ParseArrowRoute, 'routed')
+
+
+def ResolveRootArrowStyle(lines):
+    return ResolveRootArrowOption(lines, 'arr_style', ParseArrowStyle, 'dashed')
 
 
 def ResolveRootEdgeDefaults(lines):
@@ -424,6 +432,7 @@ def GenDot(lines, argholder, session: RenderSession, runtime: RenderRuntime):
     root_code_theme = ResolveRootCodeTheme(lines)
     png_compression = ResolveRootPngCompression(lines)
     arrow_route = ResolveRootArrowRoute(lines)
+    arrow_style = ResolveRootArrowStyle(lines)
     theme_bgcolor = ApplyTheme(root_theme or runtime.theme_name)
     diagram_colors = PeleThemeColors(root_theme or runtime.theme_name)
     default_bgcolor = theme_bgcolor if root_theme else runtime.default_bgcolor
@@ -682,6 +691,8 @@ def GenDot(lines, argholder, session: RenderSession, runtime: RenderRuntime):
                     bgcolor,
                 )
                 for arrow in arrlines[first_arrow:]:
+                    style = state_obj.arr_styles.get(arrow[0], state_obj.arr_style or arrow_style)
+                    arrow[2] = re.sub(r'\bstyle="[^"]*"', 'style="%s"' % style, arrow[2], count=1)
                     route = state_obj.arr_routes.get(arrow[0], state_obj.arr_route or arrow_route)
                     if route != 'routed':
                         arrow[2] = (arrow[2][:-1] + ' gvmm_arr_route="%s" gvmm_arr_key="%s_%s"]' %

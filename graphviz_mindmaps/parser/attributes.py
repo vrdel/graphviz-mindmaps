@@ -23,7 +23,7 @@ from graphviz_mindmaps.render.image_transform import (
     TransformImage,
 )
 from graphviz_mindmaps.render.colors import ResolveGraphvizColorShade
-from graphviz_mindmaps.render.arrow_routing import ParseArrowRoute
+from graphviz_mindmaps.render.arrow_routing import ParseArrowRoute, ParseArrowStyle
 
 fontface = {
     "fd": font["comic"],
@@ -555,13 +555,16 @@ def ApplyNodeAttributeTokens(
         keyval_match = re.match(r"([^=]+)=(.*)", token)
         if keyval_match:
             key = keyval_match.group(1)
-            route_id = re.fullmatch(r'arr([0-9]+)_route', key)
-            if key == 'arr_route' or route_id:
-                value = ParseArrowRoute(keyval_match.group(2).strip().strip("\"'"))
-                if route_id:
-                    state.arr_routes[route_id.group(1)] = value
+            arrow_option = re.fullmatch(r'arr([0-9]+)?_(route|style)', key)
+            if arrow_option:
+                number, option = arrow_option.groups()
+                parse = ParseArrowRoute if option == 'route' else ParseArrowStyle
+                value = parse(keyval_match.group(2).strip().strip("\"'"))
+                if number:
+                    settings = state.arr_routes if option == 'route' else state.arr_styles
+                    settings[number] = value
                 else:
-                    state.arr_route = value
+                    setattr(state, 'arr_' + option, value)
                 continue
         if keyval_match and keyval_match.group(1) in {"bg", "bgcolor", "fg", "fgcolor", "bc", "bw", "bs", "subgraph", "sgmargin", "sgm", "sgtitle", "hr_style", "edge_weight", "edgw"}:
             key = keyval_match.group(1)

@@ -38,6 +38,8 @@ class NodePrepState:
     embedded_image_count: int = 0
     arr_route: str | None = None
     arr_routes: dict = field(default_factory=dict)
+    arr_style: str | None = None
+    arr_styles: dict = field(default_factory=dict)
 
     def edgeattrs(self):
         edgeattrs = ""
