@@ -1084,6 +1084,28 @@
 				: commen
 			# notice dashed border
 				: w2r
+		# subgraph title backgrounds
+			: node
+			# sgtitle=cred
+				: sgb'Regular red title' sgtitle=cred
+				# matching cred node
+					: cred
+			# sgtitle=cred10
+				: sgg'Lighter red title' sgtitle=cred10
+				# matching cred10 node
+					: cred10
+			# sgtitle=cblue-20
+				: sgp'Darker blue title' sgtitle=cblue-20
+				# matching cblue-20 node
+					: cblue-20
+			# palette and scope
+				: block
+				:
+				: sgtitle colors only the title background
+				: palette tokens match regular node fills
+				: positive offsets lighten, negative offsets darken
+				: sgb, sgg, and sgp set the surrounding subgraph fill
+				:
 		# start subgraph with title
 		# ---
 		# sggtstart"title"
