@@ -212,7 +212,9 @@ to the root; ordinary child attributes remain on their existing attribute line.
 
 Set `sgtitle=` on a node to color its DOT subgraph title background. Use a palette
 token (`cred`, `cblue-10`), an explicit `#RRGGBB` color, or a Graphviz color name.
-Palette tokens follow the active theme and support the usual shade offsets.
+Palette tokens use the active theme's **regular-node fill colors**, including
+aliases and the usual shade offsets. For example, `sgtitle=cred10` matches a
+regular `cred10` node. Existing block-only tokens such as `cwhite` remain accepted.
 
 ```text
 # Notes

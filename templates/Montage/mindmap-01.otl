@@ -127,19 +127,19 @@
 				: arr1end
 				:
 		# node2
-			: arr2start"some text"
-			# arrow with text start
+			: arr2start"some text" arr2_route=auto arr2_style=dotted
+			# automatic arrow start, dotted
 				: block
 				:
-				: arr2start"some text"
+				: arr2start"some text" arr2_route=auto arr2_style=dotted
 				:
 		# node3
-			: arr1rt3start
+			: arr1rt3start arr1_route=direct arr1_style=solid
 			:
-			# colored arrow start, thickness -> 3
+			# direct arrow start, thickness 3, solid
 				: block
 				:
-				: arr1rt3start
+				: arr1rt3start arr1_route=direct arr1_style=solid
 				:
 			# colored arrows
 				: block
@@ -153,6 +153,17 @@
 				:
 				: arr2end
 				:
+		# routing options
+			: block
+			:
+			: arr_route=routed keeps Graphviz routing (default)
+			: arr_route=auto draws straight when clear
+			: arr_route=direct forces a straight connection
+			: arr1_route=direct overrides only arrow 1
+			: arr_style=solid, dashed, or dotted
+			: root settings apply to the whole map
+			: node settings apply to arrows starting there
+			:
 	# nodes
 		:
 		# colors

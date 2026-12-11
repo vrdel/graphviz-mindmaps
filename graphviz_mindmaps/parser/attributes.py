@@ -143,9 +143,12 @@ def ParseEdgeWeight(value, name='edge_weight'):
 
 
 def ResolveSubgraphTitleColor(value):
-    # Share the palette and shade rules used by diagram colors, including aliases.
+    # Match regular nodes; keep existing block-only tokens such as cwhite.
     from graphviz_mindmaps.render.diagram_colors import DiagramColorTokens, ResolveDiagramColor
-    color = ResolveGraphvizColorShade(ResolveDiagramColor(value, DiagramColorTokens()))
+    value = value.strip()
+    color = ResolveNodeColorValue(value, nodetype)
+    if color == value:
+        color = ResolveDiagramColor(value, DiagramColorTokens())
     if not re.fullmatch(r'#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|[a-zA-Z][a-zA-Z0-9_]*', color):
         raise ValueError('sgtitle must be a color token, color name, or #RRGGBB[AA]')
     return color

@@ -330,6 +330,27 @@ class RootThemeTests(unittest.TestCase):
         root = lambda session: next(line for line in session.dotbuf.splitlines() if 'node1[' in line)
         self.assertEqual(root(plain), root(child))
 
+    def test_subgraph_title_colors_match_regular_nodes_in_each_theme(self):
+        from graphviz_mindmaps.parser.attributes import ResolveSubgraphTitleColor, ResolveVerbatimFillColorToken
+        for theme in ('default', 'nord', 'github-light', 'gruvbox'):
+            runtime = build_runtime(theme)
+            for token in ('cred', 'cred10', 'cred-20', 'cmint10', 'cyellow-20', 'ctrans'):
+                with self.subTest(theme=theme, token=token):
+                    regular = self.render(runtime, child_attrs=token)
+                    node = next(line for line in regular.dotbuf.splitlines() if 'node101[' in line)
+                    fill = re.search(r'fillcolor="([^"]+)"', node).group(1)
+                    changed = self.render(runtime, child_attrs='node sgr"Section" sgtitle=' + token)
+                    self.assertIn('<TD BGCOLOR="%s" COLOR="#000000">Section</TD>' % fill, changed.dotbuf)
+                    self.assertEqual(fill, ResolveSubgraphTitleColor(' ' + token + ' '))
+                    if shutil.which('dot'):
+                        result = subprocess.run(['dot', '-Tsvg'], input=changed.dotbuf,
+                                                text=True, capture_output=True, timeout=30)
+                        self.assertEqual(0, result.returncode, result.stderr)
+                        self.assertNotIn('Warning:', result.stderr)
+            for token in ('cwhite', 'cwhite10', 'cdef'):
+                self.assertEqual(ResolveVerbatimFillColorToken(token, constants.vrbtcolors),
+                                 ResolveSubgraphTitleColor(token))
+
     def test_root_background_color_tokens_match_regular_nodes_and_follow_theme(self):
         for theme in ('default', 'nord', 'github-light', 'gruvbox'):
             runtime = build_runtime(theme)
