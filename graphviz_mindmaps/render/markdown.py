@@ -486,11 +486,13 @@ def RenderMarkdown(body, tmpdirs, width=420, face=None, foreground=None, size=18
                         rest = render(children[1:], max(1, available - marker_width - 6), item_content=True)
                         listrows.append(f'<TR><TD></TD><TD ALIGN="LEFT" CELLPADDING="0">{rest}</TD></TR>')
                 list_table = table(listrows, padding=0 if list_spacing is not None else 3)
-                if not wrap:
-                    try:
-                        list_table = _natural_table(list_table, face, size, foreground)
-                    except ValueError as exc:
-                        raise body.error(str(exc), block.source_line) from exc
+                # Even with wrapping enabled, an unbreakable code span can
+                # widen the parent. Do not let that extra width stretch a
+                # shorter sibling sublist's marker column and indentation.
+                try:
+                    list_table = _natural_table(list_table, face, size, foreground)
+                except ValueError as exc:
+                    raise body.error(str(exc), block.source_line) from exc
                 rows.append(textrow(list_table))
             elif kind == 'table':
                 matrix = [row for section in block.children for row in section.children]

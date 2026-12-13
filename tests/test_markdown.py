@@ -1812,6 +1812,32 @@ if ready:
         self.assertLess(heights[1], heights[2])
 
     @unittest.skipUnless(shutil.which('dot'), 'Graphviz is required')
+    def test_sibling_sublists_align_when_one_contains_wide_inline_code(self):
+        from xml.etree import ElementTree as ET
+        if not shutil.which('dot'):
+            self.skipTest('Graphviz required')
+        command = 'example plugin action invoke statusbar.show-capacity'
+        source = ('* Track capacity and usage\n'
+                  '  - Detail text with enough ordinary words to wrap onto another line\n'
+                  '* Launch the tool with:\n'
+                  '  - `' + command + '`\n'
+                  '* Another ordinary item')
+        for wrap in ('on', 'off'):
+            for indent in ('', ' md_list_indent=30'):
+                with self.subTest(wrap=wrap, indent=indent):
+                    dot = self.render(self.outline(source, 'md mdw=390 md_wrap=' + wrap + indent))
+                    result = subprocess.run(['dot', '-Tsvg'], input=dot, text=True,
+                                            capture_output=True, timeout=30)
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    self.assertNotIn('Warning:', result.stderr)
+                    texts = list(ET.fromstring(result.stdout).iter('{http://www.w3.org/2000/svg}text'))
+                    detail = next(text for text in texts if text.text == 'Detail')
+                    code = next(text for text in texts if text.text and text.text.replace('\u00a0', ' ') == command)
+                    self.assertAlmostEqual(float(detail.attrib['x']), float(code.attrib['x']), delta=1)
+                    markers = [float(text.attrib['x']) for text in texts if text.text == '−\u00a0']
+                    self.assertEqual(2, len(markers))
+                    self.assertAlmostEqual(markers[0], markers[1], delta=1)
+
     def test_list_indent_changes_nested_text_position(self):
         from xml.etree import ElementTree
         offsets = []
