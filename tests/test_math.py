@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from graphviz_mindmaps.model.document import MarkdownBody
 from graphviz_mindmaps.parser.markdown import ParseMarkdown
@@ -70,6 +70,56 @@ class MathParsingTests(unittest.TestCase):
 
 
 class MathRenderingTests(unittest.TestCase):
+    def test_inline_math_keeps_punctuation_adjacent_without_raster_clipping(self):
+        if not shutil.which('dot'):
+            self.skipTest('Graphviz required')
+        with tempfile.TemporaryDirectory() as directory:
+            paths = {}
+            for formula, width in (('x', 80), ('x+y', 140)):
+                path = Path(directory, formula + '.png')
+                image = Image.new('RGBA', (width, 24), '#ff0000')
+                ImageDraw.Draw(image).rectangle((width - 10, 0, width - 1, 23), fill='#0000ff')
+                image.save(path)
+                paths[formula] = path
+            source = ('- $x$.\n- $x+y$.\n'
+                      '- A substantially wider list item stretches its enclosing table.\n\n'
+                      'A wider paragraph with $x$ followed immediately by punctuation: $x+y$.')
+            for wrap in (True, False):
+                with self.subTest(wrap=wrap), patch('graphviz_mindmaps.render.markdown.RenderMathImage',
+                                                   side_effect=lambda formula, *args, **kwargs: paths[formula]):
+                    label = RenderMarkdown(body(source), [directory], width=390, wrap=wrap)
+                svg = ET.fromstring(self.graphviz(label))
+                images = list(svg.iter(SVG + 'image'))
+                for image in images:
+                    path = image.attrib['{http://www.w3.org/1999/xlink}href']
+                    with Image.open(path) as equation:
+                        expected_width = equation.width * 72 / 96
+                    self.assertAlmostEqual(expected_width,
+                        float(image.attrib['width'].removesuffix('px')), delta=1)
+                periods = [element for element in svg.iter(SVG + 'text') if element.text == '.']
+                self.assertEqual(3, len(periods))
+                for period in periods:
+                    baseline = float(period.attrib['y'])
+                    adjacent = [image for image in images if
+                                float(image.attrib['y']) <= baseline <= float(image.attrib['y']) +
+                                float(image.attrib['height'].removesuffix('px'))]
+                    self.assertTrue(adjacent)
+                    image = max(adjacent, key=lambda element: float(element.attrib['x']))
+                    gap = float(period.attrib['x']) - (float(image.attrib['x']) +
+                                                      float(image.attrib['width'].removesuffix('px')))
+                    self.assertGreaterEqual(gap, -1)
+                    self.assertLessEqual(gap, 2)
+                output = Path(directory, 'render.png')
+                result = subprocess.run(['dot', '-Tpng', '-o', str(output)],
+                    input='digraph { n [shape=plain label=<' + label + '>]; }',
+                    text=True, capture_output=True, timeout=30)
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertNotIn('Warning:', result.stderr)
+                with Image.open(output) as raster:
+                    colors = raster.convert('RGB').getcolors(raster.width * raster.height)
+                    blue = sum(count for count, (r, g, b) in colors if b > 200 and r < 50 and g < 50)
+                    self.assertGreater(blue, 400, 'right edges of equation images were clipped')
+
     def graphviz(self, label):
         if not shutil.which('dot'):
             self.skipTest('Graphviz required')

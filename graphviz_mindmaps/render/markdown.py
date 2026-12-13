@@ -157,7 +157,10 @@ def RenderMarkdown(body, tmpdirs, width=420, face=None, foreground=None, size=18
                 try:
                     path = RenderMathImage(run.text, temporary(), size=points, color=color)
                     with Image.open(path) as equation:
-                        math_images[key] = (f'<IMG SRC="{escape(str(path), quote=True)}"/>', equation.width / MATH_PIXELS_PER_POINT)
+                        # Explicit scaling also prevents Cairo from clipping
+                        # the raster inside an intrinsic-size table cell.
+                        math_images[key] = (f'<IMG SRC="{escape(str(path), quote=True)}" SCALE="TRUE"/>',
+                                            equation.width / MATH_PIXELS_PER_POINT)
                 except (OSError, ValueError) as exc:
                     raise body.error(str(exc), run.source_line) from exc
             return math_images[key]
@@ -238,9 +241,17 @@ def RenderMarkdown(body, tmpdirs, width=420, face=None, foreground=None, size=18
                 content = ''.join('<TD ALIGN="LEFT" VALIGN="MIDDLE" CELLPADDING="0"'
                                   + (' BGCOLOR="#fff2a8"' if marked else '') + '>' + value + '</TD>'
                                   for value, marked, _ in cells)
-                lines.append(f'<TR><TD ALIGN="{align}" CELLPADDING="0"><TABLE BORDER="0" '
-                             f'CELLBORDER="0" CELLSPACING="0" CELLPADDING="0" ALIGN="{align}">'
-                             '<TR>' + content + '</TR></TABLE></TD></TR>')
+                # The containing list/paragraph may be much wider than this
+                # line. Keep its cells at intrinsic size so Graphviz cannot
+                # stretch the image cell and push adjacent punctuation away.
+                line = (f'<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" '
+                        f'CELLPADDING="0" ALIGN="{align}"><TR>' + content + '</TR></TABLE>')
+                try:
+                    line = _natural_table(line, face, points, foreground, slack=0)
+                except ValueError as exc:
+                    source_line = next((run.source_line for run in runs if run.math), None)
+                    raise body.error(str(exc), source_line) from exc
+                lines.append(f'<TR><TD ALIGN="{align}" CELLPADDING="0">{line}</TD></TR>')
             return line_table(lines)
 
         if any(marked for row in rows for _, marked in row):
