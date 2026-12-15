@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 
@@ -28,8 +29,14 @@ def _run(command, source):
     except OSError as exc:
         raise RuntimeError('cannot run cross-arrow routing: %s' % exc) from exc
     if result.returncode:
+        detail = result.stderr.strip()
+        if result.returncode < 0:
+            detail = '%s%s' % (signal.Signals(-result.returncode).name,
+                               ': ' + detail if detail else '')
+        elif not detail:
+            detail = 'exit status %s' % result.returncode
         raise RuntimeError('cross-arrow routing failed (%s): %s' %
-                           (' '.join(command[:2]), result.stderr.strip()))
+                           (' '.join(command[:2]), detail))
     return result.stdout
 
 
@@ -41,6 +48,14 @@ def _parse_layout_json(raw):
     raw = re.sub(rb'("op"\s*:\s*"S"\s*,\s*"style"\s*:\s*")(?:[^"\\]|\\.)*(")',
                  rb'\1\2', raw, flags=re.DOTALL)
     return json.loads(raw.decode('utf-8'))
+
+
+def _solid_html_rules(source):
+    """Avoid Graphviz's broken JSON drawing operations for HTML rules."""
+    return re.sub(r'(<(?:TD|TABLE)\b[^<>]*?\bSTYLE\s*=\s*")([^"]*)(")',
+                  lambda match: match[1] + re.sub(r'\b(?:dashed|dotted)\b', 'solid',
+                                                  match[2], flags=re.IGNORECASE) + match[3],
+                  source, flags=re.IGNORECASE)
 
 
 def _segment_hits_box(start, end, bounds):
@@ -190,8 +205,19 @@ def PrepareArrowRoutes(source):
         dot_path, json_path = Path(directory, 'layout.dot'), Path(directory, 'layout.json')
 
         def layout(text):
-            # Graphviz writes both formats from the same layout pass.
-            _run(['dot', '-Tdot', '-o', str(dot_path), '-Tjson', '-o', str(json_path)], text)
+            if _solid_html_rules(text) != text:
+                # Graphviz 2.43's JSON renderer can segfault before producing
+                # any bytes for dashed/dotted HTML rules. Keep the actual DOT
+                # intact; collect geometry from a safe, already positioned copy.
+                _run(['dot', '-Tdot', '-o', str(dot_path)], text)
+                geometry = _solid_html_rules(dot_path.read_text())
+                end = geometry.rfind('}')
+                geometry = (geometry[:end] + '\ngraph[layout=nop2,notranslate=true];\n'
+                            + geometry[end:])
+                _run(['dot', '-Tjson', '-o', str(json_path)], geometry)
+            else:
+                # Without HTML rule styles both formats share one layout pass.
+                _run(['dot', '-Tdot', '-o', str(dot_path), '-Tjson', '-o', str(json_path)], text)
             return dot_path.read_text(), _parse_layout_json(json_path.read_bytes())
 
         positioned, data = layout(source)

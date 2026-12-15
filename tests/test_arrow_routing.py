@@ -16,7 +16,7 @@ from graphviz_mindmaps.model.document import RenderSession
 from graphviz_mindmaps.parser.outline import ExtractMindmapBlocks
 from graphviz_mindmaps.render.arrow_routing import (
     ParseArrowRoute, PrepareArrowRoutes, _direct_edges, _label_box, _node_geometry,
-    _parse_layout_json, _segment_hits_box,
+    _parse_layout_json, _run, _segment_hits_box, _solid_html_rules,
 )
 from graphviz_mindmaps.render.dot import GenDot
 from graphviz_mindmaps.render.label_html import ApplyInlineBacktickBold
@@ -80,6 +80,22 @@ class ArrowRouteAttributeTests(unittest.TestCase):
 
 
 class ArrowRouteGeometryTests(unittest.TestCase):
+    def test_geometry_copy_changes_only_html_rule_styles(self):
+        source = ('digraph { a[style="dashed",label=<<TABLE STYLE="rounded,dotted">'
+                  '<TR><TD STYLE="dashed">dashed and dotted</TD></TR></TABLE>>];'
+                  'a -> b[style="dotted"]; }')
+        geometry = _solid_html_rules(source)
+        self.assertIn('TABLE STYLE="rounded,solid"', geometry)
+        self.assertIn('TD STYLE="solid">dashed and dotted', geometry)
+        self.assertIn('a[style="dashed"', geometry)
+        self.assertIn('a -> b[style="dotted"]', geometry)
+
+    def test_native_crash_reports_signal_when_stderr_is_empty(self):
+        with patch('graphviz_mindmaps.render.arrow_routing.subprocess.run',
+                   return_value=SimpleNamespace(returncode=-11, stderr='', stdout='')):
+            with self.assertRaisesRegex(RuntimeError, 'dot -Tjson.*SIGSEGV'):
+                _run(['dot', '-Tjson'], 'digraph {}')
+
     def test_corrupt_graphviz_style_metadata_does_not_change_labels_or_attributes(self):
         label = 'Example → č'
         source = {'objects': [{'label': label, 'style': 'dashed',
@@ -134,8 +150,20 @@ class NativeArrowRoutingTests(unittest.TestCase):
                     'label=<<TABLE BORDER="0"><TR><TD>First</TD></TR>'
                     '<TR><TD BORDER="1" SIDES="B" STYLE="%s"> </TD></TR>'
                     '<TR><TD>Second</TD></TR></TABLE>>' % style)
-                prepared = PrepareArrowRoutes(source)
+                with patch('graphviz_mindmaps.render.arrow_routing._run', wraps=_run) as run:
+                    prepared = PrepareArrowRoutes(source)
+                geometry_calls = [call.args[1] for call in run.call_args_list
+                                  if '-Tjson' in call.args[0]]
+                self.assertEqual(2, len(geometry_calls))
+                for geometry in geometry_calls:
+                    self.assertNotIn('STYLE="%s"' % style, geometry)
+                    self.assertIn('layout=nop2', geometry)
                 self.assertIn('STYLE="%s"' % style, prepared)
+                before = self.layout(_solid_html_rules(source))
+                after = self.layout(_solid_html_rules(prepared))
+                self.assertEqual({node['name']: node.get('pos') for node in before['objects']},
+                                 {node['name']: node.get('pos') for node in after['objects']})
+                self.assert_straight(next(edge for edge in after['edges'] if edge.get('id') == 'cross'))
                 result = subprocess.run(['dot', '-Tsvg'], input=prepared, text=True,
                                         capture_output=True, timeout=30)
                 self.assertEqual(0, result.returncode, result.stderr)
