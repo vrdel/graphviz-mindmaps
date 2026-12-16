@@ -1,6 +1,6 @@
 # mindmap-01
 	: fname=mindmap-01.jpg notitle
-	: orientation=LR sgm=8 global_bw=0 global_ec="#8a8a8a" global_es=tapered leaf=def
+	: orientation=LR sgm=2 global_bw=0 bg=#ffffff global_ec="#8a8a8a" global_es=tapered leaf=def
 	# root defaults
 		:
 		# root attribute line
