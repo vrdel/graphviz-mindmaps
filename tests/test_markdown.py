@@ -826,17 +826,24 @@ if ready:
                                 self.render(lines('svgbob_align=' + value))
 
     @unittest.skipUnless(shutil.which('dot'), 'Graphviz required')
-    def test_centered_svgbob_moves_only_image_and_preserves_natural_size(self):
+    def test_centered_diagram_moves_only_image_and_preserves_natural_size(self):
+        for language, renderer, attribute in (
+                ('svgbob', 'RenderSvgbobImage', 'svgbob_align'),
+                ('mermaid', 'RenderMermaidImage', 'mermaid_align')):
+            with self.subTest(language=language):
+                self.check_diagram_alignment(language, renderer, attribute)
+
+    def check_diagram_alignment(self, language, renderer, attribute):
         import xml.etree.ElementTree as ET
-        path = Path(self.temp.name, 'centered-svgbob.png')
+        path = Path(self.temp.name, 'centered-diagram.png')
         Image.new('RGBA', (80, 40), (20, 30, 40, 255)).save(path)
         source = ('* A sufficiently long explanation above the diagram stays left aligned.\n\n'
-                  '```svgbob\n+---+\n| A |\n+---+\n```')
+                  f'```{language}\nA\n```')
         positions = []
         prose_positions = []
         for align in ('left', 'center', 'right'):
-            with patch('graphviz_mindmaps.render.markdown.RenderSvgbobImage', return_value=path):
-                dot = self.render(self.outline(source, 'md noheader md_wrap=off svgbob_align=' + align))
+            with patch(f'graphviz_mindmaps.render.markdown.{renderer}', return_value=path):
+                dot = self.render(self.outline(source, f'md noheader md_wrap=off {attribute}=' + align))
             svg = ET.fromstring(subprocess.run(['dot', '-Tsvg'], input=dot, text=True,
                                                capture_output=True, check=True).stdout)
             image = svg.find('.//{http://www.w3.org/2000/svg}image')

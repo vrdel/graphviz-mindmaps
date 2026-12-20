@@ -549,6 +549,7 @@ def GenDot(lines, argholder, session: RenderSession, runtime: RenderRuntime):
             title_colors=root_options,
             svgbob_stroke_width=ParseInlineAttrLine('svgbob_stroke_width', root_options),
             svgbob_font_size=ParseInlineAttrLine('svgbob_font_size', root_options),
+            mermaid_align=ParseInlineAttrLine('mermaid_align', root_options),
             svgbob_align=ParseInlineAttrLine('svgbob_align', root_options),
             svgbob_fill=ParseInlineAttrLine('svgbob_fill', root_options),
             svgbob_background=ResolveMarkdownOption('svgbob_background', root_options),
@@ -597,6 +598,7 @@ def GenDot(lines, argholder, session: RenderSession, runtime: RenderRuntime):
             markdown_title_colors = nextline
             svgbob_stroke_width = ParseInlineAttrLine('svgbob_stroke_width', nextline)
             svgbob_font_size = ParseInlineAttrLine('svgbob_font_size', nextline)
+            mermaid_align = ParseInlineAttrLine('mermaid_align', nextline)
             svgbob_align = ParseInlineAttrLine('svgbob_align', nextline)
             svgbob_fill = ParseInlineAttrLine('svgbob_fill', nextline)
             svgbob_background = ResolveMarkdownOption('svgbob_background', nextline)
@@ -830,6 +832,7 @@ def GenDot(lines, argholder, session: RenderSession, runtime: RenderRuntime):
                     title_colors=markdown_title_colors,
                     svgbob_stroke_width=svgbob_stroke_width,
                     svgbob_font_size=svgbob_font_size,
+                    mermaid_align=mermaid_align,
                     svgbob_align=svgbob_align,
                     svgbob_fill=svgbob_fill,
                     svgbob_background=svgbob_background,

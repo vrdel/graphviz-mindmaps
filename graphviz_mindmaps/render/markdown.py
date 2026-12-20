@@ -70,7 +70,7 @@ def AppendMarkdownLabel(label, body_label):
     return head + '<TR><TD ALIGN="LEFT" CELLPADDING="2">' + body_label + '</TD></TR></TABLE>' + closing
 
 
-def RenderMarkdown(body, tmpdirs, width=420, face=None, foreground=None, size=18, code_theme='default', list_spacing=None, list_indent=None, line_spacing=None, wrap=None, diagram_colors=None, mermaid_font=None, title_colors=None, svgbob_stroke_width=None, svgbob_font_size=None, mermaid_font_size=None, svgbob_align=None, svgbob_fill=None, svgbob_sketch=None, svgbob_roughness=None, mermaid_sketch=None, mermaid_roughness=None, mermaid_border=None, svgbob_background=None):
+def RenderMarkdown(body, tmpdirs, width=420, face=None, foreground=None, size=18, code_theme='default', list_spacing=None, list_indent=None, line_spacing=None, wrap=None, diagram_colors=None, mermaid_font=None, title_colors=None, svgbob_stroke_width=None, svgbob_font_size=None, mermaid_font_size=None, svgbob_align=None, svgbob_fill=None, svgbob_sketch=None, svgbob_roughness=None, mermaid_sketch=None, mermaid_roughness=None, mermaid_border=None, svgbob_background=None, mermaid_align=None):
     # Standalone diagrams grow to their natural dimensions, independent of mdw.
     if body.diagram:
         width = 420
@@ -80,6 +80,9 @@ def RenderMarkdown(body, tmpdirs, width=420, face=None, foreground=None, size=18
         wrap = wrap.lower() == 'on'
     elif not isinstance(wrap, bool):
         raise body.error('md_wrap must be on or off')
+    mermaid_align = 'left' if mermaid_align is None else str(mermaid_align).lower()
+    if mermaid_align not in {'left', 'center', 'right'}:
+        raise body.error('mermaid_align must be left, center, or right')
     svgbob_align = 'left' if svgbob_align is None else str(svgbob_align).lower()
     if svgbob_align not in {'left', 'center', 'right'}:
         raise body.error('svgbob_align must be left, center, or right')
@@ -382,7 +385,7 @@ def RenderMarkdown(body, tmpdirs, width=420, face=None, foreground=None, size=18
                 is_mermaid = kind == 'fence' and block.language.lower() == 'mermaid'
                 is_svgbob = kind == 'fence' and block.language.lower() == 'svgbob'
                 natural_diagram = (is_mermaid or is_svgbob) and (body.diagram or not wrap)
-                alignment = 'LEFT'
+                alignment = mermaid_align.upper() if is_mermaid else 'LEFT'
                 if is_mermaid:
                     try:
                         options = ParseMermaidFenceOptions(
@@ -415,7 +418,7 @@ def RenderMarkdown(body, tmpdirs, width=420, face=None, foreground=None, size=18
                                            code_theme, highlights, transparent_background=True)
                 content = image(Path(path), available, block.source_line,
                                 constrain=wrap and not body.diagram)
-                if is_svgbob and alignment != 'LEFT':
+                if alignment != 'LEFT':
                     # Graphviz can change an IMG's viewport when its TD is
                     # centered directly. Align an intrinsic-size table instead,
                     # keeping the image's own cell left aligned and unscaled.

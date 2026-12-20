@@ -1177,6 +1177,11 @@ Sketch settings participate in the image cache and strokes use a fixed seed.
 This is an SVG effect in our Pele integration; it does not depend on Pele
 supporting Mermaid's `config.look: handDrawn` setting.
 
+Use `mermaid_align=center` on the Markdown node attribute line to center fenced
+Mermaid diagrams within the available content width, for example
+`: md noheader md_wrap=off mermaid_align=center`. Supported values are
+`left` (the default), `center`, and `right`.
+
 Repeated identical diagrams at the same width, font, size, and palette reuse their rendered image
 within the render session. Both standalone Mermaid nodes and fenced diagrams
 automatically follow the active mindmap theme (`--theme` or root `theme=`): text,
