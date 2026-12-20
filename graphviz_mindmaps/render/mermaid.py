@@ -12,14 +12,14 @@ from xml.etree import ElementTree
 from PIL import Image
 
 from graphviz_mindmaps.render.diagram_colors import (
-    DiagramColorTokens as _diagram_color_tokens, ResolveDiagramColor,
+    DiagramColorTokens, ResolveDiagramColor,
 )
 
 
 def _static_svg(svg, colors=None, color_tokens=None):
     """Materialize Pele's CSS variables for SVG rasterizers without var()."""
     variable = re.compile(r'var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)')
-    color_tokens = _diagram_color_tokens() if color_tokens is None else color_tokens
+    color_tokens = DiagramColorTokens(regular_nodes=True) if color_tokens is None else color_tokens
     color_properties = {'fill', 'stroke', 'color', 'stop-color', 'flood-color', 'lighting-color'}
 
     def resolve_color(key, value):
@@ -82,7 +82,7 @@ def ResolveMermaidBorder(value=None, foreground='#000000'):
     if value is None or value == 'foreground':
         return foreground
     value = str(value)
-    resolved = ResolveDiagramColor(value, _diagram_color_tokens())
+    resolved = ResolveDiagramColor(value, DiagramColorTokens(regular_nodes=True))
     if ((re.fullmatch(r'c[a-z]+(?:-?\d+)?', value) and resolved != value)
             or re.fullmatch(r'#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?', value)):
         return resolved
@@ -152,7 +152,7 @@ def RenderMermaidImage(source, tmpdir, width=420, colors=None, face=None, size=N
     if profile is not None:
         profile['mermaid_helper'] = hashlib.sha256(
             Path(__file__).with_name('mermaid_sketch.py').read_bytes()).hexdigest()
-    color_tokens = _diagram_color_tokens()
+    color_tokens = DiagramColorTokens(regular_nodes=True)
     payload = json.dumps({'source': source, 'width': width, 'colors': colors or {},
                           'color_tokens': color_tokens,
                           'sketch': sketch, 'roughness': roughness if sketch else None,

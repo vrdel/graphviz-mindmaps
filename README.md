@@ -1195,8 +1195,8 @@ flowchart LR
   linkStyle 0 stroke:cviolet-10,stroke-width:2px
 ```
 
-These tokens follow the active theme's block/Markdown fill palette, with
-regular node fills for colors such as `cblack` and `cgrey`. Existing aliases,
+These tokens follow the active theme's regular node fill palette, including
+in `linkStyle` strokes and explicit `mermaid_border` colors. Existing aliases,
 brightness adjustments (`cred-10`, `cgreen10`), and `ctrans` are supported.
 Hex values, CSS color names, and diagram labels retain their existing meaning.
 Other code fences keep their syntax highlighting. Mermaid syntax errors and

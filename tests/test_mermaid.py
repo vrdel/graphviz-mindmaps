@@ -9,10 +9,11 @@ from xml.etree import ElementTree
 
 from PIL import Image
 
-from graphviz_mindmaps.constants import font, fontcolor, vrbtcolors
-from graphviz_mindmaps.parser.attributes import ResolveVerbatimFillColorToken
+from graphviz_mindmaps.constants import font, fontcolor, nodetype, vrbtcolors
+from graphviz_mindmaps.parser.attributes import ResolveNodeColorValue
 from graphviz_mindmaps.model.document import MarkdownBody
 from graphviz_mindmaps.render.markdown import RenderMarkdown
+from graphviz_mindmaps.render.diagram_colors import DiagramColorTokens
 from graphviz_mindmaps.render.mermaid import RenderMermaidImage, _static_svg, ResolveMermaidBorder
 from graphviz_mindmaps.theme import ApplyTheme, PeleThemeColors, THEME_PALETTES
 
@@ -29,9 +30,24 @@ class MermaidTests(unittest.TestCase):
         self.assertIsNone(ResolveMermaidBorder('theme'))
         self.assertEqual('#123456', ResolveMermaidBorder('foreground', '#123456'))
         self.assertEqual('#abcdef', ResolveMermaidBorder('#abcdef'))
-        self.assertEqual(vrbtcolors['ccyan'], ResolveMermaidBorder('ccyan'))
+        self.assertEqual(ResolveNodeColorValue('ccyan', nodetype), ResolveMermaidBorder('ccyan'))
         self.assertRegex(ResolveMermaidBorder('cblue-10'), r'^#[0-9a-f]{6}$')
         self.assertEqual(ResolveMermaidBorder('corang10'), ResolveMermaidBorder('corange10'))
+
+    def test_mermaid_palette_uses_regular_nodes_without_changing_block_palette(self):
+        self.addCleanup(ApplyTheme, 'default')
+        for theme in ('default', *THEME_PALETTES):
+            with self.subTest(theme=theme):
+                ApplyTheme(theme)
+                root = ElementTree.fromstring(_static_svg(
+                    '<svg><path stroke="cgreen"/><path stroke="cred-10"/>'
+                    '<rect fill="corange10"/><rect fill="ctrans"/></svg>'))
+                for element, property, token in ((root[0], 'stroke', 'cgreen'),
+                                                  (root[1], 'stroke', 'cred-10'),
+                                                  (root[2], 'fill', 'corange10')):
+                    self.assertEqual(ResolveNodeColorValue(token, nodetype), element.get(property))
+                self.assertEqual('transparent', root[3].get('fill'))
+                self.assertEqual(vrbtcolors['cgreen'], DiagramColorTokens()['cgreen'])
 
     @unittest.skipUnless(HAS_PELE, 'Pele, Node and librsvg required')
     def test_border_override_preserves_explicit_strokes_and_other_paints(self):
@@ -174,10 +190,13 @@ class MermaidTests(unittest.TestCase):
     def test_real_pele_custom_color_styles_follow_theme_and_cache_palette(self):
         self.addCleanup(ApplyTheme, 'default')
         source = ('flowchart LR\nA["fill:ccyan,stroke:cred-10"]-->B[Class]-->C[Transparent]\n'
+                  'C-->D[Fourth]-->E[Fifth]-->F[Sixth]\n'
                   'style A fill:ccyan,stroke:cred-10,stroke-width:4px\n'
                   'classDef custom fill:corange10,stroke:cgrey,color:cblue-10\n'
                   'class B custom\nstyle C fill:ctrans,stroke:cblack\n'
-                  'linkStyle 0 stroke:cviole10,stroke-width:4px')
+                  'linkStyle 0 stroke:cviole10,stroke-width:4px\n'
+                  'linkStyle 3 stroke:cgreen,stroke-width:3px\n'
+                  'linkStyle 4 stroke:cred,stroke-width:2px')
         with tempfile.TemporaryDirectory() as directory:
             outputs = []
             for theme in ('default', 'nord', 'github-light', 'default'):
@@ -186,10 +205,18 @@ class MermaidTests(unittest.TestCase):
                 outputs.append(output)
                 root = ElementTree.fromstring(output.with_suffix('.svg').read_text())
                 styles = ';'.join(element.get('style', '') for element in root.iter())
-                palette = dict(vrbtcolors)
                 for property, token in (('fill', 'ccyan'), ('stroke', 'cred-10'),
                                         ('fill', 'corange10'), ('stroke', 'cviole10')):
-                    self.assertIn(property + ':' + ResolveVerbatimFillColorToken(token, palette), styles)
+                    self.assertIn(property + ':' + ResolveNodeColorValue(token, nodetype), styles)
+                ns = '{http://www.w3.org/2000/svg}'
+                edges = next(e for e in root.iter(ns + 'g') if e.get('class') == 'pele-edges')
+                for index, token, width in ((3, 'cgreen', 3), (4, 'cred', 2)):
+                    edge = edges[index]
+                    color = ResolveNodeColorValue(token, nodetype)
+                    self.assertIn('stroke:' + color, edge.get('style', ''))
+                    self.assertIn('stroke-width:%spx' % width, edge.get('style', ''))
+                    marker = next(e for e in edge if e.get('class') == 'pele-marker')
+                    self.assertEqual(color, marker.get('fill'))
                 self.assertIn('fill:transparent', styles)
                 self.assertIn('stroke-width:4px', styles)
                 self.assertIn('fill:ccyan,stroke:cred-10', ''.join(root.itertext()))
@@ -198,7 +225,8 @@ class MermaidTests(unittest.TestCase):
             self.assertEqual(3, len(set(outputs)))
             self.assertEqual(outputs[0], outputs[-1])
             # A user-defined palette change must invalidate the same-source cache.
-            with patch.dict(vrbtcolors, {'ccyan': '#123456'}):
+            fill = ResolveNodeColorValue('ccyan', nodetype)
+            with patch.dict(nodetype, {'ccyan': nodetype['ccyan'].replace(fill, '#123456')}):
                 customized = RenderMermaidImage(source, directory, width=None)
                 self.assertNotEqual(outputs[-1], customized)
                 self.assertIn('fill:#123456', customized.with_suffix('.svg').read_text())

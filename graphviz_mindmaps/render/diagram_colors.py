@@ -5,16 +5,15 @@ from graphviz_mindmaps.constants import nodetype, vrbtcolors
 from graphviz_mindmaps.parser.attributes import NormalizeColorToken
 
 
-def DiagramColorTokens():
-    """Use block fills, with regular-node fills for tokens blocks lack."""
-    tokens = {}
+def DiagramColorTokens(*, regular_nodes=False):
+    """Select block or regular-node fills, keeping tokens unique to either."""
+    tokens = {name: value for name, value in vrbtcolors.items()
+              if re.fullmatch(r'c[a-z]+', name)}
     for name, attrs in nodetype.items():
         if re.fullmatch(r'c[a-z]+', name):
             fill = re.search(r'fillcolor="(#[0-9a-fA-F]{6}|transparent)"', attrs)
-            if fill:
+            if fill and (regular_nodes or name not in tokens):
                 tokens[name] = fill.group(1)
-    tokens.update((name, value) for name, value in vrbtcolors.items()
-                  if re.fullmatch(r'c[a-z]+', name))
     return tokens
 
 
