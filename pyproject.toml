@@ -18,6 +18,7 @@ dependencies = [
 gvmm = "graphviz_mindmaps.cli:main"
 "create-mm" = "graphviz_mindmaps.commands.create_mm:main"
 "create-mindmap" = "graphviz_mindmaps.commands.create_mm:main"
+"create-montage" = "graphviz_mindmaps.commands.create_montage:main"
 "copy-mm" = "graphviz_mindmaps.commands.copy_mm:main"
 "move-mm" = "graphviz_mindmaps.commands.move_mm:main"
 "montage" = "graphviz_mindmaps.tools.montage:main"

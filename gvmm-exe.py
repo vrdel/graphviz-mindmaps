@@ -12,6 +12,7 @@ SUPPORTED_COMMANDS = (
     "gvmm",
     "create-mm",
     "create-mindmap",
+    "create-montage",
     "copy-mm",
     "move-mm",
     "target-make",
