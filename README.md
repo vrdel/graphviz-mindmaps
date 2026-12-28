@@ -113,14 +113,14 @@ Use `-o` with `-m` to change the generated justfile's final montage image name.
 To assemble existing images, generate a montage YAML file and a justfile.
 
 ```bash
-gvmm-exe.py create-montage -o Adam-ARGO-track.jpg
-# Edit Adam-ARGO-track.yml and replace image-01.jpg with your input images.
-gvmm-exe.py target-make Adam-ARGO-track.yml
+gvmm-exe.py create-montage -o example-montage.jpg
+# Edit example-montage.yml and replace mindmap-01.jpg with your input images.
+gvmm-exe.py target-make example-montage.yml
 ```
 
-The `-o` option implies automatic naming (`-a` is optional). This creates `Adam-ARGO-track.yml` and `Adam-ARGO-track.just` beside the
+The `-o` option implies automatic naming (`-a` is optional). This creates `example-montage.yml` and `example-montage.just` beside the
 requested output. You can also build the JPEG with
-`just -f Adam-ARGO-track.just montage`.
+`just -f example-montage.just montage`.
 
 For montage projects, `-a` / `--auto` derives filenames from `-o`.
 `create-mm -m -a -o example.jpg` is equivalent to

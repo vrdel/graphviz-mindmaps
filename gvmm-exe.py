@@ -18,6 +18,8 @@ SUPPORTED_COMMANDS = (
     "target-make",
     "montage",
     "montage-title",
+    "cache-prune",
+    "cache-stats",
 )
 
 
@@ -35,6 +37,8 @@ def build_parser() -> argparse.ArgumentParser:
             "  %(prog)s target-make notes.otl\n"
             "  %(prog)s montage -o output.jpg montage.yml\n"
             "  %(prog)s montage-title -s s -t title image.jpg\n"
+            "  %(prog)s cache-stats\n"
+            "  %(prog)s cache-prune --dry-run\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -97,7 +101,10 @@ def main() -> int:
     except FileNotFoundError as exc:
         parser.error(str(exc))
 
-    argv = ["create-mm" if command == "create-mindmap" else command] + parsed.args
+    if command in {"cache-prune", "cache-stats"}:
+        argv = ["montage", command] + parsed.args
+    else:
+        argv = ["create-mm" if command == "create-mindmap" else command] + parsed.args
 
     try:
         result = subprocess.run(argv, env=env)

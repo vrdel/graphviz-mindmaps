@@ -26,14 +26,16 @@ montage: (build montage_file)
 
 build $target:
     @test "$target" = "$montage_file"
-    gvmm-exe.py montage "$montage_file" -o "$montage_output"
+    gvmm-exe.py montage --cache=off "$montage_file" -o "$montage_output"
 
 buildpreview target: (build target)
     gigaview.sh "$montage_output"
 '''
     created = []
     try:
-        for path, content in ((spec, "entries:\n  - image: image-01.jpg\n"), (justfile, recipes)):
+        template = Path(__file__).resolve().parents[2] / "templates" / "Montage" / DEFAULT_MONTAGE
+        sample = template.read_text(encoding="utf-8")
+        for path, content in ((spec, sample), (justfile, recipes)):
             with path.open("x", encoding="utf-8") as file:
                 created.append(path)
                 file.write(content)
