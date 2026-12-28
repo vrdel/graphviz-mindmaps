@@ -9,16 +9,16 @@ from graphviz_mindmaps.commands.create_mm import DEFAULT_MONTAGE, DEFAULT_OUTPUT
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="create-montage", description=__doc__)
     parser.add_argument("-a", "--auto", action="store_true",
-                        help="derive .yml and .just filenames from the output image")
-    parser.add_argument("-o", "--output", type=Path, help="final montage JPEG")
+                        help="explicitly request automatic naming (already implied by -o)")
+    parser.add_argument("-o", "--output", type=Path, help="final montage JPEG, also used to name the .yml and .just files")
     args = parser.parse_args(argv)
     if args.auto and args.output is None:
         parser.error("--auto requires -o OUTPUT.jpg")
     output = args.output or Path(DEFAULT_OUTPUT)
     if output.suffix.lower() not in {".jpg", ".jpeg"}:
         parser.error("output must be a .jpg or .jpeg file")
-    spec = output.with_suffix(".yml") if args.auto else output.with_name(DEFAULT_MONTAGE)
-    justfile = output.with_suffix(".just") if args.auto else output.with_name("justfile")
+    spec = output.with_suffix(".yml") if args.output is not None else output.with_name(DEFAULT_MONTAGE)
+    justfile = output.with_suffix(".just") if args.output is not None else output.with_name("justfile")
     recipes = f'''export montage_file := {json.dumps(spec.name, ensure_ascii=False)}
 export montage_output := {json.dumps(output.name, ensure_ascii=False)}
 
