@@ -5,7 +5,7 @@ Graphviz-based mindmap rendering with helper tools for image titling and montage
 The repo currently provides user-facing command-line tools:
 
 - `gvmm` renders `.otl` outline files into images or `.dot` output
-- `create-mm` creates mindmap project files from templates
+- `create-mm` (alias `create-mindmap`) creates mindmap project files from templates
 - `copy-mm` copies a mindmap project bundle to another directory
 - `move-mm` moves a mindmap project bundle to another directory
 - `target-make` finds a justfile or Makefile containing an outline or YAML montage target and runs it

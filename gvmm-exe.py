@@ -11,6 +11,7 @@ DEFAULT_PYENV_ENV = "graphviz-mindmaps"
 SUPPORTED_COMMANDS = (
     "gvmm",
     "create-mm",
+    "create-mindmap",
     "copy-mm",
     "move-mm",
     "target-make",
@@ -95,7 +96,7 @@ def main() -> int:
     except FileNotFoundError as exc:
         parser.error(str(exc))
 
-    argv = [command] + parsed.args
+    argv = ["create-mm" if command == "create-mindmap" else command] + parsed.args
 
     try:
         result = subprocess.run(argv, env=env)
