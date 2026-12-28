@@ -76,6 +76,18 @@ The repo also contains a local helper script:
 
 `gvmm-exe.py` runs one of the installed tools inside a selected `pyenv` virtualenv and defaults to `graphviz-mindmap`.
 
+For zsh completion, install the completion file from this repository:
+
+```zsh
+mkdir -p ~/.zsh/completions
+cp completions/_gvmm-exe.py ~/.zsh/completions/
+```
+
+Put `fpath=(~/.zsh/completions $fpath)` in `~/.zshrc` before `compinit`.
+If your setup does not already initialize completion, add `autoload -Uz compinit`
+and `compinit` after the `fpath` line. In a new shell, Tab completes
+`gvmm-exe.py` subcommands, options, and arguments.
+
 ## Usage
 
 Apply a font to a selected word with `l1w2fmld` (first line, second word,
