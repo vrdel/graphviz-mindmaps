@@ -16,6 +16,7 @@ from typing import Any
 from graphviz_mindmaps.render.image_transform import TransformImage
 from graphviz_mindmaps.render.montage_cache import MontageCache, DEFAULT_CACHE_BYTES, default_cache_dir
 from graphviz_mindmaps.render.montage_plan import MontagePlan, MontageExecutor
+from graphviz_mindmaps.tools.montage_title import render_title
 
 
 TITLE_BACKGROUND = "#a0a0a0"
@@ -335,7 +336,6 @@ class MontageRenderer:
         self.no_clean = no_clean
         self.background = background
         self.curdir = Path.cwd()
-        self.tool_dir = Path(__file__).resolve().parent
         self.auto_nested_index = 1
         self.temp_root = Path(tempfile.mkdtemp(prefix="montage-"))
         self.intermediate_outputs: list[Path] = []
@@ -393,9 +393,8 @@ class MontageRenderer:
             TransformImage(inputs[0], output, scale_percent=parameters['scale'],
                            **parameters['options'])
         elif node.kind == 'title':
-            run_command([sys.executable, str(self.tool_dir / 'montage_title.py'),
-                         '-s', parameters['size'], '-t', parameters['title'],
-                         '-b', parameters['background'], str(inputs[0]), str(output)])
+            render_title(inputs[0], output, parameters['title'], parameters['size'],
+                         parameters['background'])
         elif node.kind == 'export':
             self.write_output(inputs[0], output, parameters['scale'])
         else:
