@@ -57,6 +57,28 @@ Used in some workflows:
   into `.tools/svgbob`. The renderer finds that local installation automatically;
   `svgbob` or `svgbob_cli` on PATH also works.
 
+## Standalone Linux build
+
+Build the standalone launcher in a Python environment with the project and
+its build extra installed. The build uses Node.js 20 or newer and npm.
+
+```bash
+python3 -m pip install '.[standalone]'
+npm ci
+make standalone
+dist/gvmm/gvmm-exe.py --help
+```
+
+Distribute the whole `dist/gvmm/` directory, including `_internal/`. The
+launcher uses the same subcommands and flags as `gvmm-exe.py`. It includes
+Python, Node.js, the JavaScript renderers (Pele, MathJax, and Rough.js), and the
+project templates. No pyenv environment or npm install is needed to run it.
+Build on Linux for the architecture you intend to run on.
+
+Install the native tools and fonts listed above for the features you use.
+Graphviz, GraphicsMagick, librsvg, Svgbob, and just remain system tools.
+Add the bundle directory to `PATH` to invoke `gvmm-exe.py` from any project.
+
 ## Entrypoints
 
 The wheel exposes these console scripts:
